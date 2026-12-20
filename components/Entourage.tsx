@@ -146,7 +146,7 @@ export default function Entourage() {
             { title: "Veil Sponsors", names: names("veilSponsors") },
             { title: "Cord Sponsors", names: names("cordSponsors") },
           ]} />
-          <Pair left={{ title: "Best Man", names: names("bestMan") }} right={{ title: honorTitle(g.maidOfHonor.map((m) => m.invite.role)), names: names("maidOfHonor") }} />
+          <Pair left={{ title: "Best Men", names: names("bestMan") }} right={{ title: honorTitle(g.maidOfHonor.map((m) => m.invite.role)), names: names("maidOfHonor") }} />
           <Pair left={{ title: "Groomsmen", names: names("groomSquad") }} right={{ title: "Bridesmaids", names: names("brideSquad") }} />
           {chunks(bearers.filter((b) => b.names.length), 3).map((row, i) => <Trio key={`b${i}`} cols={row} />)}
           {g.flowerGirls.length > 0 && <Single col={{ title: "Flower Girls", names: names("flowerGirls") }} />}
