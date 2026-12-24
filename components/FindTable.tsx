@@ -2,9 +2,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useWedding } from "./WeddingProvider";
 import Monogram from "./Monogram";
+import FindTableSeat, { type SeatLayout } from "./FindTableSeat";
 
 type Match = { name: string; table: string; guests: number };
-type Guest = Match & { mates: string[] };
+type Guest = Match & { mates: string[]; layout?: SeatLayout | null };
+const SAVED = "ft-last-name"; // the name looked up last on this phone, to show the table again later
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const initials = (n: string) => { const p = n.trim().split(/\s+/); return ((p[0]?.[0] ?? "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); };
@@ -32,6 +34,8 @@ export default function FindTable() {
   const seq = useRef(0);
   const cache = useRef(new Map<string, { matches: Match[]; suggestions: Match[] }>());
   const listId = useId();
+  const [last, setLast] = useState("");
+  useEffect(() => { try { setLast(localStorage.getItem(SAVED) ?? ""); } catch { /* private mode */ } }, []);
 
   // suggestions from the first letter (a short pause first), keeping only the newest answer
   useEffect(() => {
@@ -65,7 +69,12 @@ export default function FindTable() {
     try {
       const r = await fetch(`/api/table?name=${encodeURIComponent(m.name)}`, { cache: "no-store" });
       const data = await r.json();
+      if (data.ok && !data.guest && m.name === last && !m.table) { // the remembered name isn't on the list any more
+        try { localStorage.removeItem(SAVED); } catch { /* private mode */ }
+        setLast(""); return;
+      }
       setGuest(data.ok && data.guest ? data.guest : { ...m, mates: [] });
+      try { localStorage.setItem(SAVED, m.name); setLast(m.name); } catch { /* private mode */ }
     } catch { setGuest({ ...m, mates: [] }); }
     finally { setOpening(""); input.current?.blur(); }
   }
@@ -90,6 +99,13 @@ export default function FindTable() {
         {!guest ? (
           <>
             <p className="ft-lead">Start typing your name, then tap it.</p>
+            {last && !q && (
+              <button type="button" className="ft-last" onClick={() => pick({ name: last, table: "", guests: 1 })} disabled={!!opening}>
+                <span className="ft-ini" aria-hidden>{initials(last)}</span>
+                <span>Show my table again<small>{last}</small></span>
+                <span className="ft-go" aria-hidden>{opening === last ? "…" : "›"}</span>
+              </button>
+            )}
             <div className={`ft-combo ${open ? "is-open" : ""}`}>
               <label className="ft-search">
                 <span className="sr-only">Your name</span>
@@ -132,24 +148,27 @@ export default function FindTable() {
           <div className="ft-result" aria-live="polite">
             <div className="ft-one">
               <span className="ft-seal" aria-hidden>{initials(guest.name)}</span>
-              <p className="ft-hello">Welcome, {guest.name.split(/\s+/)[0]}!</p>
+              <p className="ft-hello">Welcome, {guest.name.split(/\s+/)[0]}</p>
               <p className="ft-fullname">{guest.name}</p>
+              <span className="ft-orn" aria-hidden><i /><b>✦</b><i /></span>
               {guest.table ? (
                 <>
-                  <p className="ft-label">Your table</p>
+                  <p className="ft-label">You are seated at</p>
                   <p className="ft-table">{guest.table}</p>
-                  <p className="ft-party">{guest.guests > 1 ? `Party of ${guest.guests} · seats are together` : "1 seat reserved for you"}</p>
+                  <p className="ft-party">{guest.guests > 1 ? `Party of ${guest.guests} · seated together` : "A seat reserved for you"}</p>
+                  {!!guest.layout?.mine.length && <FindTableSeat layout={guest.layout} table={guest.table} />}
+                  {!!guest.mates.length && (
+                    <div className="ft-mates">
+                      <span className="ft-orn" aria-hidden><i /><b>❦</b><i /></span>
+                      <p className="ft-label">Sharing your table</p>
+                      <ul>{guest.mates.map((n) => <li key={n}>{n}</li>)}</ul>
+                    </div>
+                  )}
                 </>
               ) : (
                 <p className="ft-tba">Your seat is still being arranged.<br />Please approach one of our ushers. They&apos;ll take you there.</p>
               )}
             </div>
-            {!!guest.mates.length && (
-              <div className="ft-mates">
-                <p>Sharing your table with</p>
-                <ul>{guest.mates.map((n) => <li key={n}>{n}</li>)}</ul>
-              </div>
-            )}
             <button type="button" className="ft-again" onClick={reset}>Not you? Search another name</button>
           </div>
         )}

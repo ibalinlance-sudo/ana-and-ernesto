@@ -541,7 +541,12 @@ export function findInvite(w: Wedding, slug: string | null) {
 }
 
 /** Content for the browser: the RSVP guest list stays on the server (guests search it through /api/rsvp). */
-export const forClient = <T extends Wedding>(w: T): T => ({ ...w, rsvp: { ...w.rsvp, guestList: [] } });
+/** Content safe for the browser: no guest list, no who-sits-where (guests look themselves up through /api/table). */
+export const forClient = <T extends Wedding>(w: T): T => ({
+  ...w,
+  rsvp: { ...w.rsvp, guestList: [] },
+  seating: { ...w.seating, tables: {}, plan: { tables: [], items: [] } },
+});
 
 // Saved content wins; objects merge key by key so fields added later still get their defaults.
 export function mergeContent<T>(base: T, saved: unknown): T {

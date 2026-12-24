@@ -6,6 +6,7 @@ import type { FloorPlanData } from "@/lib/floorPlan";
 import { Section } from "./fields";
 import FloorPlan from "./FloorPlan";
 import Seating, { type SeatRow } from "./Seating";
+import DoorQr from "./DoorQr";
 
 const isYes = (v: unknown) => /^(y|yes|attending|accept)/i.test(String(v ?? "").trim());
 const time = (s: string) => { const t = Date.parse(s); return Number.isNaN(t) ? 0 : t; };
@@ -57,7 +58,8 @@ export default function TablePlan({ connected, invites, guestList, tables, onSet
       {err && <p className="db-status-err">{err} <button className="db-btn" onClick={load}>Try again</button></p>}
       {connected && !rows && !err && <p className="db-hint">Loading guests…</p>}
       <FloorPlan rows={lines} tables={tables} onSetTable={onSetTable} plan={plan} onPlan={onPlan} />
-      {rows && <Seating rows={lines} tables={tables} couple={couple} origin={typeof window !== "undefined" ? window.location.origin : ""} />}
+      {rows && <Seating rows={lines} tables={tables} />}
+      <DoorQr couple={couple} origin={typeof window !== "undefined" ? window.location.origin : ""} />
     </Section>
   );
 }

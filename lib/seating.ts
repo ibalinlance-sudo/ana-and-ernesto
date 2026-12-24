@@ -3,10 +3,14 @@ import { getContent } from "./content";
 import { fuzzyScore, nameWords, prefixMatch } from "./guestList";
 import { statusOf } from "./entourage";
 import { slugify } from "./wedding";
+import { seatMap, type TableShape } from "./floorPlan";
 import { loadRows } from "./wishes";
 
 export type TableMatch = { name: string; table: string; guests: number };
-export type TableInfo = TableMatch & { mates: string[] };
+/** The guest's table as drawn on the floor plan: their chair numbers (1-based) and each chair's sitter initials ("" = empty). */
+export type SeatLayout = { shape: TableShape; seats: number; mine: number[]; who: string[] };
+export type TableInfo = TableMatch & { mates: string[]; layout: SeatLayout | null };
+const initials = (n: string) => { const p = n.trim().split(/\s+/).filter(Boolean); return ((p[0]?.[0] ?? "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); };
 
 const isYes = (v: unknown) => /^(y|yes|attending|accept)/i.test(String(v ?? ""));
 const short = (full: string) => {
@@ -16,7 +20,10 @@ const short = (full: string) => {
 
 /** Attending guests (newest reply per name) with their table. */
 async function seated(): Promise<TableMatch[]> {
-  if (!appsScriptConfigured()) return [];
+  return (await seatedWith()).all;
+}
+async function seatedWith() {
+  if (!appsScriptConfigured()) return { all: [] as TableMatch[], content: null };
   const [content, rows] = await Promise.all([getContent(), loadRows()]);
   const tables = content.seating?.tables ?? {};
   const latest = new Map<string, { name: string; attending?: unknown; guests?: unknown }>();
@@ -31,7 +38,7 @@ async function seated(): Promise<TableMatch[]> {
     if (!isYes(r.attending)) continue;
     out.push({ name: String(r.name).trim(), table: String(tables[k] ?? "").trim(), guests: Math.max(1, Number(r.guests) || 1) });
   }
-  return out;
+  return { all: out, content };
 }
 
 /**
@@ -55,9 +62,23 @@ export async function findTables(query: string): Promise<{ matches: TableMatch[]
 export async function tableFor(name: string): Promise<TableInfo | null> {
   const key = slugify(name.slice(0, 120));
   if (!key) return null;
-  const all = await seated();
+  const { all, content } = await seatedWith();
   const me = all.find((g) => slugify(g.name) === key);
   if (!me) return null;
-  const mates = me.table ? all.filter((g) => g !== me && g.table.toLowerCase() === me.table.toLowerCase()).map((g) => short(g.name)).sort() : [];
-  return { ...me, mates: mates.slice(0, 16) };
+  const same = (t: string) => !!me.table && t.trim().toLowerCase() === me.table.toLowerCase();
+  const mates = all.filter((g) => g !== me && same(g.table)).map((g) => short(g.name)).sort();
+  // chairs as the dashboard assigns them: saved places first, then everyone at the table in name order
+  const t = content?.seating?.plan?.tables?.find((x) => same(x.name));
+  let layout: SeatLayout | null = null;
+  if (t) {
+    const here = all.filter((g) => same(g.table)).map((g) => ({ key: slugify(g.name), guests: g.guests, name: g.name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const map = seatMap(t, here);
+    layout = {
+      shape: t.shape, seats: t.seats,
+      mine: map.flatMap((p, i) => (p?.g.key === key ? [i + 1] : [])),
+      who: map.map((p) => (p ? (p.extra ? `+${p.extra}` : initials(p.g.name)) : "")),
+    };
+  }
+  return { ...me, mates: mates.slice(0, 16), layout };
 }
