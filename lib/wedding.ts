@@ -1,5 +1,6 @@
 import { DEFAULT_ORDER } from "./sections";
 import type { CustomFont, FontRole, Sizes } from "./theme";
+import type { PlanItem, PlanTable } from "./floorPlan";
 // ─────────────────────────────────────────────────────────────
 //  ALL INVITATION CONTENT LIVES HERE — edit this file per client.
 // ─────────────────────────────────────────────────────────────
@@ -307,6 +308,8 @@ export const defaultWedding = {
   // (the QR code at the venue door). Keyed by the guest's name, slugified, so a re-sent RSVP keeps its table.
   seating: {
     tables: {} as Record<string, string>,
+    // the floor plan drawn in the dashboard (lib/floorPlan.ts); table names match the values above
+    plan: { tables: [] as PlanTable[], items: [] as PlanItem[] },
     note: "Our ushers will be happy to help you find your seat.",
   },
 

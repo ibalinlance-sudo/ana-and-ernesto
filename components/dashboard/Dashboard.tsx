@@ -4,10 +4,12 @@ import { defaultWedding, photoSlotInfo, slugify, type PhotoSlotKey, type Wedding
 import { Area, Card, Grid, NumberField, ObjectList, PhotoGrid, PhotoPicker, Section, StringList, Text } from "./fields";
 import { Icon } from "./icons";
 import Rsvps from "./Rsvps";
+import TablePlan from "./TablePlan";
 import LayoutEditor from "./LayoutEditor";
 import { customRoleFrom, roleCore, roleSuggestions, statusOf } from "@/lib/entourage";
 import { youtubeId } from "@/lib/youtube";
 import { autoHiddenSections } from "@/lib/autoHidden";
+import { normalizePlan } from "@/lib/floorPlan";
 import type { InvitesSource } from "@/lib/content";
 import EntourageEditor from "./EntourageEditor";
 import InvitesTable from "./InvitesTable";
@@ -21,9 +23,9 @@ import StayEditor from "./StayEditor";
 const NAV = [
   ["couple", "Couple & Date"], ["opening", "Opening"], ["layout", "Page Layout"], ["style", "Fonts & Colors"], ["venues", "Ceremony & Reception"], ["photos", "Photos & Video"], ["snap", "Snap & Share"], ["story", "Love Story"], ["stay", "Where to Stay"], ["dress", "Dress Code"],
   ["entourage", "Entourage"], ["invites", "Personal Invites"], ["messages", "Messages"], ["rsvp", "Reminders"],
-  ["gifts", "Gifts"], ["music", "Music"], ["responses", "RSVP Responses"],
+  ["gifts", "Gifts"], ["music", "Music"], ["responses", "RSVP Responses"], ["tables", "Table Plan"],
 ] as const;
-const SHORT: Partial<Record<Tab, string>> = { stay: "Stay", photos: "Photos", snap: "Snap", layout: "Layout", style: "Style", venues: "Venues", invites: "Invites", rsvp: "Reminders", responses: "Responses" };
+const SHORT: Partial<Record<Tab, string>> = { stay: "Stay", photos: "Photos", snap: "Snap", layout: "Layout", style: "Style", venues: "Venues", invites: "Invites", rsvp: "Reminders", responses: "Responses", tables: "Tables" };
 type Tab = (typeof NAV)[number][0];
 
 // "2027-05-14T13:30:00+08:00" <-> "2027-05-14T13:30" for <input type="datetime-local">
@@ -63,6 +65,13 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
     });
   }), [up]);
   const roles = useMemo(() => roleSuggestions(c), [c]);
+  const plan = useMemo(() => normalizePlan(c.seating?.plan), [c.seating?.plan]);
+  // a guest's reception table (RSVP Responses "Table" column and the Table Plan tab share it)
+  const setTable = useCallback((key: string, table: string) => up((d) => {
+    const t = { ...(d.seating?.tables ?? {}) };
+    if (table.trim()) t[key] = table; else delete t[key];
+    d.seating = { ...defaultWedding.seating, ...d.seating, tables: t };
+  }), [up]);
   // a new role (e.g. Candle Sponsors): its people get their own heading in the Entourage
   const addRole = useCallback((r: { label: string; ask: string }) => up((d) => {
     const list = d.customRoles ?? [];
@@ -439,12 +448,7 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
                 if (h.has(id)) h.delete(id); else h.add(id);
                 d.rsvp.hiddenWishes = [...h];
               })}
-              tables={c.seating?.tables ?? {}} couple={`${c.bride} & ${c.groom}`}
-              onSetTable={(key, table) => up((d) => {
-                const t = { ...(d.seating?.tables ?? {}) };
-                if (table.trim()) t[key] = table; else delete t[key];
-                d.seating = { ...defaultWedding.seating, ...d.seating, tables: t };
-              })}>
+              tables={c.seating?.tables ?? {}} onSetTable={setTable} onOpenPlan={() => go("tables")}>
               <Card title="RSVP settings">
                 <span className="db-label">How guests reply</span>
                 <div className="db-seg db-rsvp-mode">
@@ -468,6 +472,12 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
                 </label>
               </Card>
             </Rsvps>
+          )}
+
+          {tab === "tables" && (
+            <TablePlan connected={connected} invites={c.invites} guestList={c.rsvp.guestList ?? []} couple={`${c.bride} & ${c.groom}`}
+              tables={c.seating?.tables ?? {}} onSetTable={setTable}
+              plan={plan} onPlan={(p) => up((d) => { d.seating = { ...defaultWedding.seating, ...d.seating, plan: p }; })} />
           )}
 
           <div className="db-pager">

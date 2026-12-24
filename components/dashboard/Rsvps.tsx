@@ -4,7 +4,6 @@ import { Card, Section } from "./fields";
 import { slugify, nameKey, type CustomRole, type GuestEntry, type Invite } from "@/lib/wedding";
 import { slotOf, statusOf } from "@/lib/entourage";
 import { Icon } from "./icons";
-import Seating from "./Seating";
 import ReplyRow, { type GuestOps, type InviteOps, type Line, type Row } from "./ReplyRow";
 import GuestTools from "./GuestList";
 type Filter = "all" | "yes" | "no" | "waiting" | "unseated" | "entourage";
@@ -14,10 +13,11 @@ const REFRESH_MS = 60_000;
 const yesNo = (v: string) => { const t = String(v || "").trim().toLowerCase(); return /^(y|yes|attending|accept)/.test(t) ? "yes" : /^(n|no|not|decline)/.test(t) ? "no" : t; };
 const time = (s: string) => { const t = Date.parse(s); return Number.isNaN(t) ? 0 : t; };
 
-export default function Rsvps({ children, connected, invites = [], onInvites, customRoles = [], guestList, onGuestList, hidden = [], onToggleHidden, tables = {}, onSetTable, couple = "" }: {
+export default function Rsvps({ children, connected, invites = [], onInvites, customRoles = [], guestList, onGuestList, hidden = [], onToggleHidden, tables = {}, onSetTable, onOpenPlan }: {
   children?: React.ReactNode; connected: boolean; invites?: Invite[]; onInvites?: (v: Invite[]) => void; customRoles?: CustomRole[];
   guestList?: GuestEntry[]; onGuestList?: (v: GuestEntry[]) => void; hidden?: string[]; onToggleHidden?: (id: string) => void;
-  tables?: Record<string, string>; onSetTable?: (key: string, table: string) => void; couple?: string;
+  tables?: Record<string, string>; onSetTable?: (key: string, table: string) => void;
+  /** go to the Table Plan tab */ onOpenPlan?: () => void;
 }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [err, setErr] = useState("");
@@ -187,8 +187,8 @@ export default function Rsvps({ children, connected, invites = [], onInvites, cu
 
   return (
     <Section id="responses" title="RSVP Responses" desc={search
-      ? "Search mode: every name on your guest list is shown, with its reply, pax confirmed out of pax reserved, phone and message. Assign tables in the Table column, then Save."
-      : "Replies from the RSVP form, personal invites and rows added in the “RSVP” tab of your Google Sheet. Assign tables in the Table column, then Save. Guests find theirs at /table."}>
+      ? "Search mode: every name on your guest list is shown, with its reply, pax confirmed out of pax reserved, phone and message. Assign tables in the Table column or in the Table Plan tab, then Save."
+      : "Replies from the RSVP form, personal invites and rows added in the “RSVP” tab of your Google Sheet. Assign tables in the Table column or in the Table Plan tab, then Save. Guests find theirs at /table."}>
       {children}
       <Card title={search ? "Guests & responses" : "Responses"}>
       {search && onGuestList && (
@@ -258,7 +258,6 @@ export default function Rsvps({ children, connected, invites = [], onInvites, cu
               <datalist id="db-table-names">{tableNames.map((t) => <option key={t} value={t} />)}</datalist>
             </div>
           )}
-          {rows && <Seating rows={lines} tables={tables} couple={couple} origin={typeof window !== "undefined" ? window.location.origin : ""} />}
         </>
       )}
       {undo && (
@@ -268,6 +267,16 @@ export default function Rsvps({ children, connected, invites = [], onInvites, cu
         </div>
       )}
       </Card>
+      {onOpenPlan && (
+        <button type="button" className="db-card db-plan-link" onClick={onOpenPlan}>
+          <span className="db-plan-ic"><Icon name="tables" size={22} /></span>
+          <span>
+            <strong>Table Plan</strong>
+            <small>{rows ? `${count.yes - count.unseated} of ${count.yes} attending have a table · ` : ""}Arrange tables and chairs, seat guests and print the door QR code.</small>
+          </span>
+          <Icon name="right" />
+        </button>
+      )}
     </Section>
   );
 }

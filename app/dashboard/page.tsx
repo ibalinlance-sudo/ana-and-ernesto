@@ -8,6 +8,7 @@ import { appsScriptConfigured, scriptPost } from "@/lib/appsScript";
 import { getContent } from "@/lib/content";
 import "./dashboard.css";
 import "./invites.css";
+import "./floorplan.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false, follow: false } };
