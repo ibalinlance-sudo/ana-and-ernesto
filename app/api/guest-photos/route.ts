@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { appsScriptConfigured, scriptPost } from "@/lib/appsScript";
 import { getContent } from "@/lib/content";
+import { contentFor } from "@/lib/linkContent";
 import { forgetGuestPhotos } from "@/lib/guestPhotos";
 
 // Public: guests send photos from the "Snap & Share" section. They land privately in a "Guest Photos"
@@ -34,7 +35,7 @@ const clean = (s: unknown, n: number) => String(s ?? "").replace(/[^\p{L}\p{N} .
 
 export async function POST(req: Request) {
   if (!appsScriptConfigured()) return NextResponse.json({ ok: false, error: "Uploads are not set up yet." }, { status: 503 });
-  const content = await getContent();
+  const content = contentFor(await getContent(), new URL(req.url).searchParams.get("link"));
   if (content.snap?.uploads === false) return NextResponse.json({ ok: false, error: "Uploads are closed." }, { status: 403 });
 
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local";
@@ -42,11 +43,12 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => null);
   const { name, mimeType, data, guest } = (body ?? {}) as { name?: string; mimeType?: string; data?: string; guest?: string };
+  const who = clean(guest, 60);
+  if (!/[\p{L}\p{N}]/u.test(who)) return NextResponse.json({ ok: false, error: "Please enter your name first." }, { status: 400 });
   if (!mimeType || typeof data !== "string" || !data) return NextResponse.json({ ok: false, error: "Missing photo." }, { status: 400 });
   if (!ALLOWED.includes(mimeType) || !looksLike(mimeType, data)) return NextResponse.json({ ok: false, error: "Please choose a photo (JPG, PNG or WebP)." }, { status: 400 });
   if ((data.length * 3) / 4 > MAX_BYTES) return NextResponse.json({ ok: false, error: "Photo is larger than 4 MB." }, { status: 413 });
 
-  const who = clean(guest, 60) || "Guest";
   const file = `${who} — ${clean(name, 80) || "photo"}`;
   const res = await scriptPost("guestUpload", { name: file, mimeType, data });
   if (!res.ok) {

@@ -14,7 +14,7 @@ export default function Opening() {
   const weekday = weekdayOf(wedding);
   // menu follows the dashboard's section order and skips hidden sections
   const hidden = useHiddenSections();
-  const sections: [string, string][] = [["Home", "home"], ...menuSections(wedding.layout?.order, hidden).map((s) => [s.menu, s.anchor] as [string, string])];
+  const sections: [string, string][] = [["Home", "home"], ...menuSections(wedding.layout?.order, hidden).map((s) => [s.key === "venues" && wedding.page?.only ? wedding.ceremony.label : s.menu, s.anchor] as [string, string])];
   const rsvpOn = !hidden.includes("rsvp");
   const [stage, setStage] = useState<Stage>("closed");
   const [solid, setSolid] = useState(false);

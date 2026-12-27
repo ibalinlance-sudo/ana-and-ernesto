@@ -1,4 +1,5 @@
 "use client";
+import { preload } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useWedding } from "./WeddingProvider";
 import { weekdayOf } from "@/lib/date";
@@ -42,6 +43,7 @@ export default function IntroScene({ stage, onOpen, onView }: { stage: Stage; gu
   const wedding = useWedding();
   const weekday = weekdayOf(wedding);
   const slots = wedding.photos.slots;
+  preload(wedding.monogramImage, { as: "image", fetchPriority: "high", crossOrigin: "anonymous" }); // the loading screen shows it first (masks load with CORS)
   const o = { ...defaultWedding.opening, ...wedding.opening };
   o.bouquet = bouquetSrc(o.bouquet, defaultWedding.opening.bouquet);
   const pal = useMemo(() => openingPalette(o.colors), [o.colors]);
@@ -65,6 +67,34 @@ export default function IntroScene({ stage, onOpen, onView }: { stage: Stage; gu
   useEffect(() => { setMeasuredTall(null); checkDeco(); }, [o.bouquet, checkDeco]);
   const envRef = useRef<HTMLButtonElement>(null);
   const sealRef = useRef<HTMLSpanElement>(null);
+
+  // The scene waits (monogram on paper) until its lettering, seal, flowers and fonts have arrived, so it appears whole;
+  // never longer than 4 seconds. Pictures still on their way after that stay hidden and fade in one by one.
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    const sc = scene.current;
+    if (!sc) return;
+    let live = true;
+    const arrived = (i: HTMLImageElement) => i.complete ? Promise.resolve() : new Promise<void>((done) => {
+      i.addEventListener("load", () => done(), { once: true });
+      i.addEventListener("error", () => done(), { once: true });
+    });
+    const show = () => {
+      if (!live) return;
+      live = false;
+      sc.querySelectorAll<HTMLImageElement>(".cl img, .flora img, .env-deco img, .intro-names img").forEach((i) => {
+        if (i.complete) return;
+        const box = i.closest<HTMLElement>(".cl") ?? i;
+        box.dataset.wait = "1"; // a data attribute: React never touches it
+        arrived(i).then(() => { delete box.dataset.wait; });
+      });
+      setLoaded(true);
+    };
+    const main = [...sc.querySelectorAll<HTMLImageElement>(".intro-names img, .env-seal img, .env-deco img, .flora img")].map(arrived);
+    Promise.all([...main, document.fonts?.ready.catch(() => {})]).then(show);
+    const limit = setTimeout(show, 4000);
+    return () => { live = false; clearTimeout(limit); };
+  }, []);
 
   const stageNow = useRef(stage);
   stageNow.current = stage;
@@ -122,7 +152,7 @@ export default function IntroScene({ stage, onOpen, onView }: { stage: Stage; gu
     sc.style.setProperty("--by", `${(sc.clientHeight / 2).toFixed(1)}px`);
   }, [hasPics]);
 
-  useLayoutEffect(() => { if (stage === "closed" || stage === "rising") fit(); }, [stage, fit]);
+  useLayoutEffect(() => { if (stage === "closed" || stage === "rising") fit(); }, [stage, fit, loaded]);
 
   useEffect(() => {
     let raf = 0;
@@ -148,14 +178,15 @@ export default function IntroScene({ stage, onOpen, onView }: { stage: Stage; gu
   };
 
   return (
-    <div ref={scene} className={`intro stage-${stage}`} onPointerMove={onMove}>
+    <div ref={scene} className={`intro stage-${stage} ${loaded ? "" : "is-loading"}`} onPointerMove={onMove}>
       <div className="intro-bg" />
+      <div className={`intro-load ${loaded ? "is-done" : ""}`} role="status" aria-label="Loading the invitation"><Monogram /><i /></div>
 
       {/* photo collage on the "table" */}
       <div className="collage" aria-hidden>
         {collage.map((c, i) => (
           <figure key={i} className={`cl ${c.kind} c${i + 1}`} style={{ animationDelay: `${0.05 + i * 0.07}s` }}>
-            <img src={wedding.photos.collage[i] ?? `/images/c${i + 1}.webp`} alt="" decoding="async" />
+            <img src={wedding.photos.collage[i] ?? `/images/c${i + 1}.webp`} alt="" fetchPriority="low" decoding="async" />
             {c.kind === "pola" && o.captions?.[i] && <figcaption>{o.captions[i]}</figcaption>}
             {c.tape && <span className={`tape tape-${c.tape}`} />}
           </figure>
@@ -198,19 +229,19 @@ export default function IntroScene({ stage, onOpen, onView }: { stage: Stage; gu
             <span className="env-card">
               {/* full-width photo, monogram medallion pressed over its lower edge */}
               <span className="card-photo">
-                <img src={cardPhoto} alt="" />
+                <img src={cardPhoto} alt="" fetchPriority="low" />
                 <span className="card-medal"><Monogram full /></span>
               </span>
               <span className="card-body">
                 {o.invited && <span className="card-invited">{o.invited}</span>}
                 {o.to && <span className="card-to">{o.to}</span>}
                 <span className="card-names">{wedding.nameImage ? <CoupleName /> : <>{wedding.groom} <i>&amp;</i> {wedding.bride}</>}</span>
-                <span className="card-when">
+                {!wedding.page?.off?.includes("envelope/date") && <span className="card-when">
                   <span>{weekday.slice(0, 3)}</span>
                   <b>{Number(wedding.dateISO.slice(8, 10))}</b>
                   <span>{wedding.dateLabel.split(" ")[0].slice(0, 3)} {wedding.dateISO.slice(0, 4)}</span>
-                </span>
-                {o.showTime !== false && wedding.ceremony.time && <span className="card-time">at {wedding.ceremony.time}</span>}
+                </span>}
+                {o.showTime !== false && wedding.ceremony.time && <span className="card-time">{wedding.page?.only && `${wedding.ceremony.label} `}at {wedding.ceremony.time}</span>}
                 {o.showVenue !== false && wedding.ceremony.name && (
                   <span className="card-venue">
                     {wedding.ceremony.name}
@@ -240,7 +271,7 @@ export default function IntroScene({ stage, onOpen, onView }: { stage: Stage; gu
           {sidePhotos.length > 0 && (
             <span className="env-pics" aria-hidden>
               {sidePhotos.map(([side, src]) => (
-                <span key={side} className={`env-pic env-pic-${side}`}><img src={src} alt="" decoding="async" /></span>
+                <span key={side} className={`env-pic env-pic-${side}`}><img src={src} alt="" fetchPriority="low" decoding="async" /></span>
               ))}
             </span>
           )}

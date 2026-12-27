@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { weddingParts, googleCalendarUrl, outlookCalendarUrl, downloadIcs, ICS_URL, weekdayOf } from "@/lib/date";
+import { weddingParts, googleCalendarUrl, outlookCalendarUrl, downloadIcs, icsUrl, weekdayOf } from "@/lib/date";
 import Photo from "./Photo";
 import { useWedding } from "./WeddingProvider";
 import { IconCalendar } from "./Icons";
@@ -75,7 +75,7 @@ export default function SaveTheDate() {
               <span className="sd-day">{day}</span>
               <span className="sd-side">{year}</span>
             </div>
-            <span className="sd-time">at {wedding.ceremony.time}</span>
+            <span className="sd-time">{wedding.page?.only && `${wedding.ceremony.label} `}at {wedding.ceremony.time}</span>
           </div>
 
           <div className="sd-cal" role="grid" aria-label={`${MONTHS[month]} ${year}`}>
@@ -99,7 +99,7 @@ export default function SaveTheDate() {
             <a className="sd-btn" href={googleCalendarUrl(wedding)} target="_blank" rel="noopener noreferrer"><IconCalendar /> Google</a>
             {/* Apple: phones open the real .ics address (iOS shows "Add to Calendar", Android hands it to the calendar
                 app); computers keep saving the file from the page */}
-            <a className="sd-btn" href={ICS_URL} type="text/calendar"
+            <a className="sd-btn" href={icsUrl(wedding)} type="text/calendar"
               onClick={(e) => { if (!isMobile()) { e.preventDefault(); downloadIcs(wedding); } }}>
               <IconCalendar /> Apple
             </a>

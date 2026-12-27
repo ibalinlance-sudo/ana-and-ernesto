@@ -169,6 +169,24 @@ h1, h2, h3, h4, p { margin: 0; }
 /* peach watercolour paper (the invitation's own background) under the collage */
 .intro-bg { position: absolute; inset: 0; background: var(--intro-ivory) var(--parchment) center / cover no-repeat; }
 
+/* while the scene loads: only the paper and the couple's monogram, then everything appears together (IntroScene.tsx) */
+.intro.is-loading :is(.collage, .intro-flora, .intro-content, .intro-dust) { visibility: hidden; }
+.intro.is-loading :is(.cl, .flora, .intro-head, .env, .env-deco, .intro-hint) { animation-play-state: paused; }
+.intro-load { position: absolute; left: 50%; top: 50%; z-index: 3; translate: -50% -50%; display: grid; justify-items: center; gap: 20px; pointer-events: none; color: var(--wine); font-size: 4.6rem; line-height: 1; transition: opacity .5s ease, visibility 0s .5s; }
+.intro-load .monogram { animation: loadBreathe 2.2s ease-in-out infinite; }
+.intro-load i { position: relative; width: 120px; height: 1px; overflow: hidden; background: rgba(122, 26, 53, .16); }
+.intro-load i::after { content: ""; position: absolute; inset: 0; width: 45%; background: var(--wine); animation: loadLine 1.5s ease-in-out infinite; }
+.intro-load.is-done { opacity: 0; visibility: hidden; }
+@keyframes loadBreathe { 50% { opacity: .55; } }
+@keyframes loadLine { from { transform: translateX(-110%); } to { transform: translateX(240%); } }
+@media (prefers-reduced-motion: reduce) { .intro-load .monogram, .intro-load i::after { animation: none; } }
+/* a picture still on its way stays hidden, then fades in */
+.intro .cl, .intro .flora img, .intro .env-deco img, .intro-names img { transition: opacity .7s ease; }
+.intro .cl { transition: translate .8s var(--ease), opacity .7s ease; }
+.intro .cl[data-wait], .intro img[data-wait] { opacity: 0 !important; animation: none; }
+/* the photos inside the envelope: out of sight until it is open, so nothing can show over the date */
+.stage-closed .env-pics, .stage-opening .env-pics { visibility: hidden; }
+
 /* collage of prints */
 .collage { position: absolute; inset: 0; }
 .cl {
@@ -533,7 +551,7 @@ h1, h2, h3, h4, p { margin: 0; }
   background: #fefaf7; box-shadow: 0 0 0 1px rgba(128, 43, 60, .08), 0 2px 3px rgba(0, 0, 0,.25), 0 14px 26px rgba(82, 26, 37, .45);
   transform: translateY(155%); transition: transform 1.7s cubic-bezier(.3, .9, .3, 1); /* starts deep in the pocket, out of sight */
 }
-.env-pic img { width: 100%; height: auto; filter: sepia(.05) saturate(.95); }
+.env-pic img { width: 100%; height: auto; aspect-ratio: auto 2 / 3; filter: sepia(.05) saturate(.95); }
 .env-pic-l { left: 4%; transform-origin: 50% 100%; }
 .env-pic-r { right: 4%; transform-origin: 50% 100%; }
 .stage-ready .env-pic-l { transform: rotate(-7deg); }
@@ -1793,6 +1811,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .ws-text.is-scroll { justify-content: flex-start; overflow-y: auto; scrollbar-width: thin; }
 @media (max-width: 380px) { .ws-card { height: 340px; padding: 28px 24px 22px; } }
 .ws-who { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(140, 45, 64, .18); font-size: .72rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--brown); }
+.ws-who > span:last-child { flex: 1; min-width: 0; line-height: 1.5; text-align: left; overflow-wrap: anywhere; }
 .ws-avatar { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--brown); color: var(--blush-soft); box-shadow: 0 0 0 2px var(--ivory), 0 0 0 3px rgba(191, 196, 52, .6); font-family: var(--font-display); font-size: .82rem; font-weight: 400; letter-spacing: .04em; }
 
 .wish-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 22px; }
@@ -2138,9 +2157,9 @@ h1, h2, h3, h4, p { margin: 0; }
 .snap-title { margin-top: 8px; font-family: var(--font-display); font-weight: 400; font-size: clamp(2.1rem, 8vw, 3.2rem); line-height: 1.1; color: #fbf6f2; text-shadow: 0 8px 40px rgba(0, 0, 0,.55); }
 .snap-intro { margin: 14px auto 0; max-width: 460px; font-family: var(--font-display); font-style: italic; font-size: clamp(1rem, 3.8vw, 1.1rem); line-height: 1.75; color: #fdf6ef; text-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 2px 14px rgba(0, 0, 0, .35); }
 
-/* one formal paper card: double frame, monogram seal, three columns (stacked on phones) */
+/* one formal paper card: double frame, monogram seal, one row per thing to do (QR code left, the rest right) */
 .snap-panel {
-  position: relative; display: grid; margin: 56px auto 0; max-width: 360px; text-align: center; color: var(--ink);
+  position: relative; display: grid; margin: 56px auto 0; max-width: 680px; text-align: center; color: var(--ink);
   background: #fdf9f6 url("/textures/photo-paper.webp") 0 0 / 160px; border-radius: 2px;
   box-shadow: 0 2px 3px rgba(0, 0, 0,.3), 0 30px 60px rgba(115, 30, 47, .55);
   outline: 1px solid rgba(140, 45, 64, .22); outline-offset: -10px;
@@ -2151,35 +2170,33 @@ h1, h2, h3, h4, p { margin: 0; }
   background: var(--brown); color: var(--blush-soft); box-shadow: 0 0 0 4px #fdf9f6, 0 0 0 5px rgba(140, 45, 64, .25), 0 10px 22px rgba(0, 0, 0,.35);
 }
 .snap-seal .monogram { font-size: 1.8rem; }
-.snap-col { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 30px 30px 28px; }
-.snap-col:first-of-type { padding-top: 46px; }
-/* divider between columns: hairline with a small diamond */
-.snap-col + .snap-col::before { content: ""; position: absolute; top: 0; left: 34px; right: 34px; height: 1px; background: linear-gradient(90deg, transparent, rgba(139, 142, 33, .22) 20%, rgba(139, 142, 33, .22) 80%, transparent); }
-.snap-col + .snap-col::after { content: ""; position: absolute; top: 0; left: 50%; width: 7px; height: 7px; translate: -50% -50%; rotate: 45deg; background: #fdf9f6; border: 1px solid rgba(191, 196, 52, .9); }
-@media (min-width: 860px) {
-  .snap-panel { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 900px; }
-  .snap-panel.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 620px; }
-  .snap-panel.is-one { grid-template-columns: minmax(0, 1fr); max-width: 420px; }
-  .snap-col, .snap-col:first-of-type { padding: 52px 34px 40px; justify-content: flex-start; }
-  .snap-col + .snap-col::before { top: 44px; bottom: 40px; left: 0; right: auto; width: 1px; height: auto; background: linear-gradient(180deg, transparent, rgba(139, 142, 33, .22) 20%, rgba(139, 142, 33, .22) 80%, transparent); }
-  .snap-col + .snap-col::after { top: 50%; left: 0; }
-}
-
-.snap-colhead { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 4px; }
-.snap-num { font-family: var(--font-display); font-size: .78rem; letter-spacing: .2em; color: var(--olive-dark); }
-.snap-colhead h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.05rem; letter-spacing: .34em; text-transform: uppercase; color: var(--brown); margin-right: -.34em; }
-.snap-colhead p { font-family: var(--font-display); font-style: italic; font-size: .95rem; color: var(--ink-soft); }
+.snap-row { position: relative; display: grid; grid-template-columns: 42% minmax(0, 1fr); align-items: stretch; gap: clamp(20px, 4vw, 28px) clamp(26px, 5vw, 44px); padding: clamp(32px, 5vw, 44px) clamp(24px, 6vw, 52px); }
+.snap-row:first-of-type { padding-top: clamp(52px, 8vw, 62px); }
+.snap-row.is-single { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.snap-row.is-single .snap-qr { max-width: 200px; }
+.snap-side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: 100%; min-width: 0; }
+.snap-body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; width: 100%; min-width: 0; }
+/* divider between rows: hairline with a small diamond */
+.snap-row + .snap-row::before { content: ""; position: absolute; top: 0; left: 34px; right: 34px; height: 1px; background: linear-gradient(90deg, transparent, rgba(139, 142, 33, .22) 20%, rgba(139, 142, 33, .22) 80%, transparent); }
+.snap-row + .snap-row::after { content: ""; position: absolute; top: 0; left: 50%; width: 7px; height: 7px; translate: -50% -50%; rotate: 45deg; background: #fdf9f6; border: 1px solid rgba(191, 196, 52, .9); }
+/* the row's name, centered over the QR code and the content */
+.snap-rowhead { grid-column: 1 / -1; }
+.snap-rowhead h3 { font-family: var(--font-display); font-weight: 400; font-size: clamp(1.55rem, 6vw, 1.9rem); line-height: 1.2; color: var(--brown); }
+.snap-rowhead p { margin-top: 4px; text-wrap: balance; font-family: var(--font-display); font-style: italic; font-size: clamp(.92rem, 3.4vw, 1.02rem); line-height: 1.45; color: var(--ink-soft); }
 
 /* QR inside a thin double mat */
-.snap-qr { width: 140px; height: 140px; padding: 8px; background: #fff; color: var(--brown); outline: 1px solid rgba(140, 45, 64, .18); outline-offset: 4px; }
-.snap-qr svg { display: block; width: 100%; height: 100%; }
+.snap-qr { position: relative; width: 100%; max-width: 240px; aspect-ratio: 1; padding: clamp(6px, 1.6vw, 12px); border-radius: 10px; background: #fff; color: var(--brown); box-shadow: 0 0 0 1px rgba(140, 45, 64, .14), 0 10px 24px rgba(90, 60, 30, .1); }
+.snap-qr > svg { display: block; border: 0; padding: 0; width: 100%; height: 100%; }
 .snap-qr-wait { display: block; width: 100%; height: 100%; background: #f9f0e8; }
-.snap-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 2px 0; border: 0; border-bottom: 1px solid rgba(140, 45, 64, .3); background: none; cursor: pointer; font-family: var(--font-display); font-style: italic; font-size: .92rem; color: var(--brown); }
-.snap-link svg { width: 14px; height: 14px; }
-.snap-link:disabled { opacity: .5; cursor: default; }
+/* save button, sitting on the corner: mostly over the frame, so the code stays easy to scan */
+.snap-save { position: absolute; right: -14px; bottom: -14px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: var(--brown); color: var(--cream); box-shadow: 0 0 0 3px #fdf9f6, 0 6px 14px rgba(0, 0, 0, .22); transition: background .25s; }
+.snap-save::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; } /* a finger-sized tap area */
+.snap-save svg { width: 17px; height: 17px; }
+.snap-save:disabled { opacity: .5; cursor: default; }
+@media (hover: hover) { .snap-save:hover:not(:disabled) { background: var(--wine); } }
 
-/* share icons: one even row */
-.snap-socials { display: flex; flex-wrap: nowrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+/* share icons: one row, or two even ones on phones */
+.snap-socials { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .snap-socials a, .snap-socials button {
   display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
   border: 1px solid rgba(140, 45, 64, .25); background: transparent; color: var(--brown); transition: background .25s, color .25s, border-color .25s;
@@ -2187,7 +2204,36 @@ h1, h2, h3, h4, p { margin: 0; }
 .snap-socials svg { width: 17px; height: 17px; }
 @media (hover: hover) { .snap-socials a:hover, .snap-socials button:hover:not(:disabled) { background: var(--brown); border-color: var(--brown); color: var(--cream); } }
 .snap-socials a:active, .snap-socials button:active { background: var(--brown); color: var(--cream); }
-@media (max-width: 340px) { .snap-socials { gap: 5px; } .snap-socials a, .snap-socials button { width: 34px; height: 34px; } }
+@media (max-width: 559px) {
+  .snap-panel { max-width: 420px; }
+  .snap-row { padding: 34px 28px 32px; }
+  .snap-row:first-of-type { padding-top: 54px; }
+  .snap-row:not(.is-single) .snap-socials { display: grid; grid-template-columns: repeat(3, 42px); gap: 8px; }
+  .snap-socials a, .snap-socials button { width: 42px; height: 42px; background: #fff; border-color: rgba(140, 45, 64, .18); }
+  .snap-save { width: 34px; height: 34px; }
+  .snap-body { gap: 12px; }
+  .snap-body .snap-btn { min-height: 46px; padding: 10px 6px; font-size: .58rem; letter-spacing: .04em; gap: 6px; border-radius: 8px; white-space: nowrap; }
+  .snap-row .snap-tag { min-height: 36px; padding: 0 16px; border-radius: 999px; background: rgba(139, 142, 33, .09); font-size: .95rem; }
+  /* name and photo button fill the same height as the QR code beside them */
+  .snap-row:not(.is-single) .snap-body:has(.snap-name) { gap: 8px; }
+  .snap-body .snap-name { min-height: 42px; padding: 6px; border: 1px solid rgba(140, 45, 64, .22); border-radius: 8px; background: #fff; }
+  .snap-body .snap-drop { flex: 1; flex-direction: column; justify-content: center; padding: 6px 4px; gap: 2px; border-radius: 8px; border-style: dashed; border-color: rgba(140, 45, 64, .35); outline: 0; text-align: center; }
+  .snap-body .snap-drop > svg { width: 20px; height: 20px; }
+  .snap-body .snap-drop small { line-height: 1.3; letter-spacing: 0; }
+  .snap-body .snap-drop b { font-size: .95rem; line-height: 1.2; }
+}
+@media (max-width: 359px) {
+  .snap-row { padding-left: 24px; padding-right: 24px; }
+  .snap-row:not(.is-single) .snap-socials { grid-template-columns: repeat(3, 34px); gap: 6px 4px; }
+  .snap-row:not(.is-single) .snap-socials a, .snap-row:not(.is-single) .snap-socials button { width: 34px; height: 34px; }
+  .snap-body .snap-btn { letter-spacing: .02em; }
+  .snap-body .snap-drop b { font-size: .78rem; white-space: nowrap; }
+  .snap-body .snap-drop small { font-size: .68rem; }
+  .snap-body .snap-btn > svg { display: none; }
+  .snap-save { width: 28px; height: 28px; }
+  .snap-save::after { inset: -8px; }
+  .snap-save svg { width: 14px; height: 14px; }
+}
 
 .snap-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 240px; padding: 12px 18px; border: 1px solid var(--brown); border-radius: 2px; cursor: pointer;
@@ -2195,9 +2241,12 @@ h1, h2, h3, h4, p { margin: 0; }
 }
 .snap-btn svg { width: 15px; height: 15px; }
 @media (hover: hover) { .snap-btn:hover { background: #a1a52c; } }
-.snap-tag { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; font-family: var(--font-display); font-style: italic; font-size: .95rem; letter-spacing: .02em; color: var(--olive-dark); }
+.snap-tag { grid-column: 1 / -1; justify-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; font-family: var(--font-display); font-style: italic; font-size: .95rem; letter-spacing: .02em; color: var(--olive-dark); }
 
-.snap-name { width: 100%; padding: 11px 12px; border: 0; border-bottom: 1px solid rgba(140, 45, 64, .3); border-radius: 0; background: transparent; font: 16px var(--font-body); color: var(--ink); text-align: center; }
+.snap-name { width: 100%; text-align: center; padding: 11px 2px; border: 0; border-bottom: 1px solid rgba(140, 45, 64, .3); border-radius: 0; background: transparent; font: 16px var(--font-body); color: var(--ink); }
+.snap-namebox { width: 100%; }
+.snap-namebox .snap-err { margin-top: 6px; }
+.snap-name[aria-invalid="true"] { border-bottom-color: #8e2d40; }
 .snap-name::placeholder { color: #9a8d7c; font-style: italic; }
 .snap-name:focus { outline: none; border-bottom-color: var(--brown); }
 .snap-name:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fdf9f6 inset; -webkit-text-fill-color: var(--ink); }
@@ -2223,14 +2272,11 @@ h1, h2, h3, h4, p { margin: 0; }
 .snap-thumbs .is-error span { background: #8c9022; }
 .snap-thumbs .is-error img { opacity: .5; filter: grayscale(1); }
 .snap-err { font-size: .82rem; font-style: italic; color: #8e2d40; }
-.snap-upqr { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 4px; }
-.snap-upqr .snap-qr { width: 128px; height: 128px; }
-.snap-upqr-note { font-size: .82rem; color: var(--muted); text-align: center; max-width: 220px; line-height: 1.5; margin-top: 4px; }
 /* arrived by scanning the upload QR: the upload card glows softly once */
-.snap-col-hi { animation: snapHi 2.4s var(--ease) .4s; }
+.snap-row-hi { animation: snapHi 2.4s var(--ease) .4s; }
 @keyframes snapHi { 30% { background: rgba(182, 187, 50, .1); } }
 .snap-album { font-family: var(--font-display); font-style: italic; font-size: .92rem; color: var(--brown); border-bottom: 1px solid rgba(140, 45, 64, .3); text-decoration: none; }
-.snap-socials a:focus-visible, .snap-socials button:focus-visible, .snap-btn:focus-visible, .snap-drop:focus-visible, .snap-tag:focus-visible, .snap-link:focus-visible { outline: 2px solid var(--olive); outline-offset: 3px; }
+.snap-socials a:focus-visible, .snap-socials button:focus-visible, .snap-btn:focus-visible, .snap-drop:focus-visible, .snap-tag:focus-visible, .snap-save:focus-visible { outline: 2px solid var(--olive); outline-offset: 3px; }
 
 /* ─── Gifts ─── */
 .gifts-script { font-family: var(--font-script); font-size: clamp(2rem, 7vw, 2.6rem); line-height: 1.1; color: var(--olive-dark); }
@@ -2925,7 +2971,7 @@ h1, h2, h3, h4, p { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .snap-done-wrap, .snap-done, .snap-done-seal svg { animation: none; } }
 
 /* ─── The couple's names as lettering (components/CoupleName.tsx) ─── */
-.couple-name { display: block; width: min(100%, 520px); height: auto; margin: 0 auto; }
+.couple-name { display: block; width: min(100%, 520px); height: auto; aspect-ratio: auto 1400 / 462; /* keeps its place while it loads */ margin: 0 auto; }
 .couple-name-mask { aspect-ratio: 1400 / 462; background: currentColor; -webkit-mask: no-repeat center / contain; mask: no-repeat center / contain; }
 /* the shadow sits on the heading: a masked element can't carry its own drop-shadow */
 .intro-names .couple-name { width: min(86vw, 440px); }

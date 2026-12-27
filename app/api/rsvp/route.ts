@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { scriptPost } from "@/lib/appsScript";
 import { getContent } from "@/lib/content";
+import { contentFor } from "@/lib/linkContent";
 import { WISHES_TAG } from "@/lib/wishes";
 import { entourageByName, entourageKeys, guestByName, searchGuests } from "@/lib/guestList";
 import { nameKey, slugify } from "@/lib/wedding";
@@ -58,7 +59,7 @@ export async function POST(req: Request) {
   if (clip(b.message, 1000).trim().length < 3) return bad("Please leave a message for the couple.");
 
   // search mode: only encoded names can reply, and never for more seats than reserved for them
-  const content = await getContent();
+  const content = contentFor(await getContent(), b.link); // a custom link can have its own way to reply
   const { rsvp } = content;
   // the Entourage answers only through their personal invite link (it also counts them in the RSVP list)
   if (entourageKeys(content).has(slugify(name))) {

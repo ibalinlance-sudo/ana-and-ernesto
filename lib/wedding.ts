@@ -1,4 +1,6 @@
 import { DEFAULT_ORDER } from "./sections";
+import type { PageLink } from "./links";
+import type { Backgrounds } from "./backgrounds";
 import type { CustomFont, FontRole, Sizes } from "./theme";
 import type { PlanItem, PlanTable } from "./floorPlan";
 import { LINER_DEFAULT, type CornerArt, type CornerPicture, type EnvFill, type EnvPicture, type DecorSpot } from "./opening";
@@ -26,7 +28,7 @@ export const defaultWedding = {
   endISO: "2027-02-21T22:00:00+08:00", // end of the reception (for search engines' event listing)
 
   meta: {
-    siteUrl: "", // live address for the printed invitation's QR code; "" = the address the site runs on
+    siteUrl: "", // the live site's address, filled in by itself when the live dashboard saves (for the invitation's QR code)
     title: "Pipo & Fendi · February 21, 2027 · Wedding Invitation",
     description: "Together with their families, Pipo & Fendi joyfully invite you to celebrate their wedding on Sunday, February 21, 2027 — ceremony at 3:30 PM and reception to follow at Sefriya Farm and Orchard (Grand Pavilion and Garden), Alitagtag, Batangas. Open your invitation and kindly RSVP.",
     // link preview shown in Messenger, Viber, WhatsApp, iMessage… (from og/newLinkPreview.png; a new file name makes apps fetch it fresh)
@@ -407,6 +409,9 @@ export const defaultWedding = {
     inviteHidden: ["rsvp"] as string[],
   },
 
+  // Extra links (dashboard → Custom Links): /inviteOne, /inviteTwo, … each with its own hidden sections.
+  links: [] as PageLink[],
+
   // Fonts & colours (dashboard → Fonts & Colors). Empty = the original design. See lib/theme.ts.
   theme: {
     fonts: { display: "", body: "", script: "" } as Partial<Record<FontRole, string>>,
@@ -414,6 +419,9 @@ export const defaultWedding = {
     colors: {} as Record<string, string>,
     sizes: {} as Sizes, // text sizes per part of the site, in % (Fonts & Colors → Text sizes)
   },
+
+  // Background colour and pattern per section (dashboard → Banners & Backgrounds). None = the original design. See lib/backgrounds.ts.
+  backgrounds: {} as Backgrounds,
 
   // Opening screen (the envelope). Dashboard → Opening. Names, date, time and venue come from the other tabs.
   opening: {
@@ -544,7 +552,11 @@ export const photoSlotInfo = {
 } as const;
 export type PhotoSlotKey = keyof typeof photoSlotInfo;
 
-export type Wedding = typeof defaultWedding;
+/** page: set only while a custom link is being shown (lib/linkContent.ts), never saved. */
+export type Wedding = typeof defaultWedding & { page?: { slug: string; only?: "ceremony" | "reception"; off?: string[] } };
+
+/** Tells an API which custom link the page is ("" on the main page). */
+export const linkParam = (w: Wedding, first = "?") => (w.page ? `${first}link=${encodeURIComponent(w.page.slug)}` : "");
 
 export const slugify = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -563,6 +575,7 @@ export function findInvite(w: Wedding, slug: string | null) {
 /** Content safe for the browser: no guest list, no who-sits-where (guests look themselves up through /api/table). */
 export const forClient = <T extends Wedding>(w: T): T => ({
   ...w,
+  links: [], // one link must not reveal the others
   rsvp: { ...w.rsvp, guestList: [] },
   seating: { ...w.seating, tables: {}, plan: { tables: [], items: [] } },
 });

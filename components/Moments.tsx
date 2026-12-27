@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { defaultWedding } from "@/lib/wedding";
 import { useHiddenSections, useWedding } from "./WeddingProvider";
+import { linkParam } from "@/lib/wedding";
 
 type Photo = { id: string; guest: string };
 const PER_LINE = 7; // prints on each photo line before it repeats (few photos are repeated to fill it)
@@ -19,7 +20,7 @@ export default function Moments({ photos: initial }: { photos: Photo[] }) {
     const refresh = async (e: Event) => {
       scrollNext.current = !!(e as CustomEvent).detail?.scroll;
       try {
-        const d = await (await fetch(`/api/moments?fresh=1&t=${Date.now()}`, { cache: "no-store" })).json();
+        const d = await (await fetch(`/api/moments?fresh=1&t=${Date.now()}${linkParam(wedding, "&")}`, { cache: "no-store" })).json();
         if (Array.isArray(d.photos)) setPhotos(d.photos);
       } catch { /* keep what we have */ }
       if (scrollNext.current) requestAnimationFrame(() => document.getElementById("shared-moments")?.scrollIntoView({ behavior: "smooth", block: "start" }));

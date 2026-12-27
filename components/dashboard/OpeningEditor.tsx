@@ -28,8 +28,8 @@ export default function OpeningEditor({ c, up, connected }: { c: Wedding; up: Up
 
   return (
     <Section id="opening" title="Opening" desc="The envelope guests see first. Changes show in the preview right away, and on the site once you save.">
-      <div className="op">
-        <EnvelopePreview c={c} o={o} view={view} onView={setView} />
+      <div className="op bg-op">
+        <EnvelopePreview c={c} view={view} onView={setView} />
 
         <div className="op-main">
           <div className="op-tabs" role="tablist" aria-label="Opening settings">

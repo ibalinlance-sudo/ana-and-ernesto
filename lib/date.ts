@@ -1,4 +1,4 @@
-import type { Wedding } from "./wedding";
+import { linkParam, type Wedding } from "./wedding";
 
 export const weddingDate = (w: Wedding) => new Date(w.dateISO);
 
@@ -17,12 +17,16 @@ const utcStamp = (d: Date) =>
 
 function eventRange(w: Wedding) {
   const start = new Date(weddingDate(w).getTime() - 30 * 60 * 1000); // call time: 30 min before ceremony
-  const end = new Date(weddingDate(w).getTime() + 8 * 60 * 60 * 1000);
+  // a link for one part of the day ends with that part
+  const own = w.page?.only ? Date.parse(w.endISO) : NaN;
+  const end = own > start.getTime() ? new Date(own) : new Date(weddingDate(w).getTime() + (w.page?.only ? 3 : 8) * 60 * 60 * 1000);
   return { start, end };
 }
 
 const eventTitle = (w: Wedding) => `${w.groom} & ${w.bride}'s Wedding`;
-const eventDetails = (w: Wedding) =>
+const eventDetails = (w: Wedding) => w.page?.only
+  ? `${w.ceremony.label}: ${w.ceremony.name}${w.ceremony.address ? `, ${w.ceremony.address}` : ""} (${w.ceremony.time})`
+  :
   `Ceremony: ${w.ceremony.name}, ${w.ceremony.address} (${w.ceremony.time})\nReception: ${w.reception.name}${w.reception.address ? ", " + w.reception.address : ""} (${w.reception.time})`;
 
 export function googleCalendarUrl(w: Wedding) {
@@ -85,7 +89,7 @@ export function buildIcs(w: Wedding) {
 }
 
 /** Same file served from a real address (app/api/calendar): phones need this, see SaveTheDate. */
-export const ICS_URL = "/api/calendar";
+export const icsUrl = (w: Wedding) => `/api/calendar${linkParam(w)}`;
 
 // Desktop: save the file straight from the page (opens in Calendar / Outlook from the downloads).
 export function downloadIcs(w: Wedding) {

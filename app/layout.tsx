@@ -3,6 +3,7 @@ import { Cormorant_Garamond, EB_Garamond, Pinyon_Script } from "next/font/google
 import { getContent } from "@/lib/content";
 import { shareMeta, siteUrl } from "@/lib/seo";
 import { themeCss } from "@/lib/theme";
+import { backgroundsCss } from "@/lib/backgrounds";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"], variable: "--font-display" });
@@ -29,9 +30,11 @@ export const viewport: Viewport = { themeColor: "#fdf3e6", colorScheme: "light",
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // fonts & colours chosen in the dashboard (validated in lib/theme.ts)
-  const theme = themeCss((await getContent()).theme);
+  const content = await getContent();
+  const theme = themeCss(content.theme);
   // the dashboard keeps the original fonts, whatever the site uses
-  const css = theme && `${theme}html:root:has(.db){--font-display:${cormorant.style.fontFamily};--font-body:${garamond.style.fontFamily};--font-script:${script.style.fontFamily}}`;
+  const fonts = theme && `${theme}html:root:has(.db){--font-display:${cormorant.style.fontFamily};--font-body:${garamond.style.fontFamily};--font-script:${script.style.fontFamily}}`;
+  const css = fonts + backgroundsCss(content.backgrounds); // section backgrounds, checked in lib/backgrounds.ts
   return (
     <html lang="en" className={`${cormorant.variable} ${garamond.variable} ${script.variable}`}>
       {css && <head><style id="wedding-theme" dangerouslySetInnerHTML={{ __html: css }} /></head>}

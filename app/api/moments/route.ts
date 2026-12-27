@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { getContent } from "@/lib/content";
+import { contentFor } from "@/lib/linkContent";
 import { listGuestPhotos, publicPhotos } from "@/lib/guestPhotos";
 
 // Public: the guest photos the couple chose to show in "Shared Moments" (ids + who sent them, nothing else).
 export async function GET(req: Request) {
-  const fresh = new URL(req.url).searchParams.has("fresh"); // right after an upload: skip the caches
-  const content = await getContent();
+  const params = new URL(req.url).searchParams;
+  const fresh = params.has("fresh"); // right after an upload: skip the caches
+  const content = contentFor(await getContent(), params.get("link"));
   const res = await listGuestPhotos(fresh);
   if (!res.ok) return NextResponse.json({ ok: false, photos: [] }, { status: 502 });
   const photos = publicPhotos(res.photos, content.moments).map((p) => ({ id: p.id, guest: p.guest }));

@@ -228,7 +228,7 @@ export default function ThemeEditor({ theme, onChange, enabled, couple }: { them
 }
 
 /** A hex code box: you can type freely; the colour changes once the code is complete (#rrggbb). */
-function HexInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function HexInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <input className="db-color-hex" value={draft ?? value} spellCheck={false} maxLength={7} aria-label="Hex color code"

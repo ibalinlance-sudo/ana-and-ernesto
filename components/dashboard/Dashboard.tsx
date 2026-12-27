@@ -13,20 +13,22 @@ import { normalizePlan } from "@/lib/floorPlan";
 import type { InvitesSource } from "@/lib/content";
 import EntourageEditor from "./EntourageEditor";
 import InvitesTable from "./InvitesTable";
-import InvitationButton from "./InvitationButton";
+import InvitationButton, { liveAddress } from "./InvitationButton";
 import StoryEditor from "./StoryEditor";
 import ThemeEditor from "./ThemeEditor";
 import OpeningEditor, { SlotEditor } from "./OpeningEditor";
 import SnapEditor from "./SnapEditor";
 import DressCodeEditor from "./DressCodeEditor";
 import StayEditor from "./StayEditor";
+import LinksEditor from "./LinksEditor";
+import BackgroundsEditor from "./BackgroundsEditor";
 
 const NAV = [
-  ["couple", "Couple & Date"], ["opening", "Opening"], ["layout", "Page Layout"], ["style", "Fonts & Colors"], ["venues", "Ceremony & Reception"], ["photos", "Photos & Video"], ["snap", "Snap & Share"], ["story", "Love Story"], ["stay", "Where to Stay"], ["dress", "Dress Code"],
-  ["entourage", "Entourage"], ["invites", "Personal Invites"], ["messages", "Messages"], ["rsvp", "Reminders"],
+  ["couple", "Couple & Date"], ["opening", "Opening"], ["layout", "Page Layout"], ["style", "Fonts & Colors"], ["backgrounds", "Banners & Backgrounds"], ["venues", "Ceremony & Reception"], ["photos", "Photos & Video"], ["snap", "Snap & Share"], ["story", "Love Story"], ["stay", "Where to Stay"], ["dress", "Dress Code"],
+  ["entourage", "Entourage"], ["invites", "Personal Invites"], ["links", "Custom Links"], ["messages", "Messages"], ["rsvp", "Reminders"],
   ["gifts", "Gifts"], ["music", "Music"], ["responses", "RSVP Responses"], ["tables", "Table Plan"],
 ] as const;
-const SHORT: Partial<Record<Tab, string>> = { stay: "Stay", photos: "Photos", snap: "Snap", layout: "Layout", style: "Style", venues: "Venues", invites: "Invites", rsvp: "Reminders", responses: "Responses", tables: "Tables" };
+const SHORT: Partial<Record<Tab, string>> = { stay: "Stay", photos: "Photos", snap: "Snap", layout: "Layout", style: "Style", backgrounds: "Banners", venues: "Venues", invites: "Invites", links: "Links", rsvp: "Reminders", responses: "Responses", tables: "Tables" };
 type Tab = (typeof NAV)[number][0];
 
 // "2027-05-14T13:30:00+08:00" <-> "2027-05-14T13:30" for <input type="datetime-local">
@@ -81,11 +83,15 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
   // names already saved to the sheet: only their links work yet
   const savedNames = useMemo(() => new Set((JSON.parse(saved) as Wedding).invites.map((i) => slugify(i.name))), [saved]);
 
+  const savedLinks = useMemo(() => (JSON.parse(saved) as Wedding).links ?? [], [saved]);
+
   const save = useCallback(async () => {
     if (!connected) return;
     setStatus({ kind: "saving" });
     try {
-      const res = await fetch("/api/admin/content", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: { ...c, _loadedInvites: [...savedNames] } }) });
+      // the live site remembers its own address, so the invitation's QR code is right from any computer afterwards
+      const meta = { ...c.meta, siteUrl: liveAddress(siteUrl) || c.meta.siteUrl };
+      const res = await fetch("/api/admin/content", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: { ...c, meta, _loadedInvites: [...savedNames] } }) });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) { window.location.reload(); return; }
       if (!res.ok || !data.ok) throw new Error(data.error || `Save failed (${res.status})`);
@@ -97,7 +103,7 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
     } catch (e) {
       setStatus({ kind: "err", msg: e instanceof Error ? e.message : "Save failed" });
     }
-  }, [c, connected, savedNames]);
+  }, [c, connected, savedNames, siteUrl]);
 
   // ⌘/Ctrl + S saves; warn before leaving with unsaved changes
   useEffect(() => {
@@ -205,12 +211,8 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
                   </div>
                 </Grid>
               </Card>
-              <Card title="Sharing">
+              <Card title="Sharing preview">
                 <Grid>
-                  <div className="db-wide">
-                    <Text label="Live website address" value={c.meta.siteUrl ?? ""} placeholder="https://your-website.com" onChange={(v) => up((d) => { d.meta.siteUrl = v; })}
-                      hint="The QR code on the invitation PDF opens this. Leave empty to use the address your live site runs on." />
-                  </div>
                   <Text label="Page title" value={c.meta.title} onChange={(v) => up((d) => { d.meta.title = v; })} />
                   <Text label="Description" value={c.meta.description} onChange={(v) => up((d) => { d.meta.description = v; })} />
                   <div className="db-wide">
@@ -235,6 +237,8 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
           {tab === "style" && (
             <ThemeEditor theme={c.theme} enabled={connected} couple={`${c.bride} & ${c.groom}`} onChange={(t) => up((d) => { d.theme = { ...t, sizes: t.sizes ?? {} }; })} />
           )}
+
+          {tab === "backgrounds" && <BackgroundsEditor c={c} up={up} connected={connected} onPhotos={() => go("photos")} />}
 
           {tab === "venues" && (
             <Section id="venues" title="Ceremony & Reception">
@@ -368,6 +372,11 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
             </Section>
           )}
 
+          {tab === "links" && (
+            <LinksEditor w={c} links={c.links ?? []} saved={savedLinks} siteHidden={c.layout?.hidden ?? []} order={c.layout?.order ?? []} origin={origin}
+              onChange={(v) => up((d) => { d.links = v; })} />
+          )}
+
           {tab === "messages" && (
             <Section id="messages" title="Messages">
               <Card title="Invitation">
@@ -445,7 +454,7 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
           )}
 
           {tab === "responses" && (
-            <Rsvps connected={connected} invites={c.invites} onInvites={setInvites} customRoles={c.customRoles} guestList={c.rsvp.mode === "search" ? c.rsvp.guestList ?? [] : undefined}
+            <Rsvps connected={connected} invites={c.invites} onInvites={setInvites} customRoles={c.customRoles} guestList={c.rsvp.mode === "search" || c.links?.some((l) => l.rsvp === "search") ? c.rsvp.guestList ?? [] : undefined}
               onGuestList={(v) => up((d) => { d.rsvp.guestList = v; })} hidden={c.rsvp.hiddenWishes ?? []}
               onToggleHidden={(id) => up((d) => {
                 const h = new Set(d.rsvp.hiddenWishes ?? []);

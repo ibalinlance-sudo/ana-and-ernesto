@@ -83,6 +83,8 @@ export default function Hero() {
   }, []);
 
   const rsvpOn = !useHiddenSections().includes("rsvp");
+  // a custom link can leave out some of these details
+  const show = (k: string) => !wedding.page?.off?.includes(`hero/${k}`);
   const units = Object.entries(t?.units ?? { Days: 0, Hours: 0, Minutes: 0, Seconds: 0 });
 
   return (
@@ -109,14 +111,16 @@ export default function Hero() {
         <p className="hero-eyebrow">We&rsquo;re getting married!</p>
         <h1><CoupleName /></h1>
 
-        <p className="hero-date">{weekdayOf(wedding)}, {wedding.dateLabel}</p>
-        <p className="hero-meta">
-          <span className="hm-time">{wedding.ceremony.time}</span>
-          <span className="hm-dot">·</span>
-          <span className="hm-venue">{wedding.ceremony.name}</span>
-        </p>
+        {show("date") && <p className="hero-date">{weekdayOf(wedding)}, {wedding.dateLabel}</p>}
+        {(show("time") || show("venue")) && (
+          <p className="hero-meta">
+            {show("time") && <span className="hm-time">{wedding.page?.only && `${wedding.ceremony.label} · `}{wedding.ceremony.time}</span>}
+            {show("time") && show("venue") && <span className="hm-dot">·</span>}
+            {show("venue") && <span className="hm-venue">{wedding.ceremony.name}</span>}
+          </p>
+        )}
 
-        {t?.done ? (
+        {!show("countdown") ? null : t?.done ? (
           <p className="hero-today">Today, we say &ldquo;I do&rdquo;</p>
         ) : (
           <div className="countdown" role="timer" aria-label="Countdown to the wedding">
@@ -129,7 +133,7 @@ export default function Hero() {
           </div>
         )}
 
-        {rsvpOn && (
+        {rsvpOn && show("rsvp") && (
           <div className="hero-cta">
             <a className="hero-btn" href="#rsvp">Kindly RSVP</a>
           </div>

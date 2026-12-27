@@ -9,7 +9,7 @@ export default function CoupleName({ tone = "ink", className = "", amp = "&", on
   const src = (onDark && w.nameImageLight) || w.nameImage;
   if (!src) return <>{w.groom} <span className="amp">{amp}</span> {w.bride}</>;
   const label = `${w.groom} and ${w.bride}`; // as the lettering reads
-  if (tone === "ink") return <img className={`couple-name ${className}`} src={src} alt={label} decoding="async" />;
+  if (tone === "ink") return <img className={`couple-name ${className}`} src={src} alt={label} fetchPriority="high" decoding="async" />;
   const mask = `url("${src}")`;
   return <span className={`couple-name couple-name-mask ${className}`} role="img" aria-label={label} style={{ WebkitMaskImage: mask, maskImage: mask }} />;
 }

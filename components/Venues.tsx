@@ -114,7 +114,8 @@ export default function Venues() {
   const { ceremony, reception } = wedding;
   // same place for both: one card, "Ceremony & Reception", with the photos of both (no repeats)
   const same = !!ceremony.name.trim() && ceremony.name.trim() === reception.name.trim();
-  const venues: VenueInfo[] = same
+  const only = wedding.page?.only; // a custom link for one part of the day
+  const venues: VenueInfo[] = only ? [ceremony] : same
     ? [{ ...ceremony, label: `${ceremony.label} & ${reception.label}`, images: [...new Set([...(ceremony.images ?? []), ...(reception.images ?? [])])] }]
     : [ceremony, reception];
 
@@ -124,7 +125,7 @@ export default function Venues() {
       <div className="container">
         <header className="sec-head reveal">
           <p className="eyebrow">The Wedding Day</p>
-          <h2 className="title">Ceremony &amp; Reception</h2>
+          <h2 className="title">{only ? ceremony.label : <>Ceremony &amp; Reception</>}</h2>
           <div className="rule" />
         </header>
 

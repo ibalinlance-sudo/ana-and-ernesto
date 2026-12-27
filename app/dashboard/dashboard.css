@@ -275,10 +275,17 @@
   .db-photo-audio .db-photo-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .db-photo-actions .db-btn { min-width: 0; padding: 10px 8px; white-space: normal; text-align: center; }
   .db-photo-audio .db-btn:only-child { grid-column: 1 / -1; }
-  .db-pgrid { grid-template-columns: repeat(2, 1fr); }
   .db-pitem figcaption { justify-content: center; }
   .db-pgrid.is-fixed .db-num { display: block; }
   .db-padd { min-height: 120px; }
+  /* photo lists: even square tiles, two per row (no gaps beside wide photos), numbered, with the add buttons on top */
+  .db-pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .db-pgrid:not(.is-fixed) .db-pitem { position: relative; grid-column: auto; }
+  .db-pgrid:not(.is-fixed) .db-pitem img { aspect-ratio: 1; }
+  .db-pgrid:not(.is-fixed) .db-num { display: grid; place-items: center; position: absolute; top: 6px; left: 6px; width: auto; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: rgba(24,24,24,.62); color: #fff; font-weight: 600; }
+  .db-pgrid:not(.is-fixed) .db-rowtools { flex: 1; min-width: 0; gap: 0; }
+  .db-pgrid:not(.is-fixed) .db-rowtools button { flex: 1; width: auto; min-width: 0; height: 42px; padding: 0; }
+  .db-pgrid:not(.is-fixed) .db-padd { order: -1; min-height: 52px; padding: 8px; }
   .db-toolbar .db-seg { width: 100%; }
   .db-toolbar .db-seg button { flex: 1; padding: 10px; }
   .db-toolbar > span { display: none; }

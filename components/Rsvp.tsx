@@ -62,6 +62,7 @@ export default function Rsvp() {
 }
 
 function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadline: string; maxGuests: number; mode: RsvpMode; defaultName: string; onClose: () => void }) {
+  const wedding = useWedding();
   const search = mode === "search";
   const [status, setStatus] = useState<Status>("idle");
   const [name, setName] = useState(search ? "" : defaultName);
@@ -153,7 +154,7 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
       const res = await fetch("/api/rsvp", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: name.trim(), attending, guests: attending === "yes" ? guests : 0, phone: phone.trim(), message: msg.trim(),
+          name: name.trim(), attending, guests: attending === "yes" ? guests : 0, phone: phone.trim(), message: msg.trim(), link: wedding.page?.slug,
           guestLink: new URLSearchParams(window.location.search).get("to") ?? "",
         }),
       });

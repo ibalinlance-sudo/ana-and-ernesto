@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import qrcode from "qrcode-generator";
 import { useWedding } from "./WeddingProvider";
+import { linkParam } from "@/lib/wedding";
 import { QR } from "./Venues";
 import Monogram from "./Monogram";
 import { IconCopy, IconCheck } from "./Icons";
@@ -51,6 +52,8 @@ export default function SnapShare() {
   const [touch, setTouch] = useState(false);
   const [copied, setCopied] = useState(false);
   const [guest, setGuest] = useState("");
+  const [noName, setNoName] = useState(false); // tried to send without a name
+  const nameBox = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [fromQr, setFromQr] = useState(false); // this visit came from scanning the upload QR
@@ -58,9 +61,9 @@ export default function SnapShare() {
   const input = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
 
-  // the plain site address — never the guest's personal ?to= link
+  // the address of this page (the site, or a custom link like /inviteOne) — never the guest's personal ?to= link
   useEffect(() => {
-    setUrl(`${(process.env.NEXT_PUBLIC_SITE_URL || window.location.origin).replace(/\/$/, "")}/`);
+    setUrl(`${(process.env.NEXT_PUBLIC_SITE_URL || window.location.origin).replace(/\/$/, "")}${window.location.pathname}`);
     setCanShare(typeof navigator.share === "function");
     setTouch(navigator.maxTouchPoints > 0);
     setFromQr(new URLSearchParams(window.location.search).has("upload"));
@@ -99,7 +102,15 @@ export default function SnapShare() {
 
   // Photos go one by one; nothing is kept in the card. When all are done a thank-you dialog opens and the
   // Shared Moments wall (if it is on this page) reloads so the new photos are already there.
+  const hasName = () => {
+    if (/[\p{L}\p{N}]/u.test(guest)) return true;
+    setNoName(true);
+    nameBox.current?.focus();
+    return false;
+  };
+  const choose = () => { if (hasName()) input.current?.click(); };
   const onFiles = async (files: File[]) => {
+    if (!hasName()) return;
     const pics = files.filter((f) => f.type.startsWith("image/")).slice(0, MAX_FILES);
     if (files.length > MAX_FILES) toast.show(`Sending the first ${MAX_FILES} photos`);
     if (!pics.length || busy) return;
@@ -108,7 +119,7 @@ export default function SnapShare() {
       setProgress({ at: k + 1, total: pics.length });
       try {
         const blob = await resizeImage(f, { maxEdge: 2000 });
-        const res = await fetch("/api/guest-photos", {
+        const res = await fetch(`/api/guest-photos${linkParam(wedding)}`, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name: f.name, mimeType: blob.type, data: await blobToBase64(blob), guest: guest.trim() }),
         });
@@ -137,12 +148,9 @@ export default function SnapShare() {
     return () => { window.removeEventListener("keydown", onKey); document.body.classList.remove("locked"); };
   }, [result]);
   const toWall = () => { setResult(null); window.dispatchEvent(new CustomEvent("moments-refresh", { detail: { scroll: true } })); };
-  const sendMore = () => { setResult(null); input.current?.click(); };
+  const sendMore = () => { setResult(null); choose(); };
   const showScan = snap?.scan !== false, showShare = snap?.share !== false, showUpload = snap?.uploads !== false;
-  // the visible parts are numbered in order (I, II, III) and the card sizes itself to them
-  const parts = [showScan && "scan", showShare && "share", showUpload && "upload"].filter(Boolean) as string[];
-  const num = (p: string) => (parts.length > 1 ? ["I", "II", "III"][parts.indexOf(p)] : "");
-  if (!parts.length) return null;
+  if (!showScan && !showShare && !showUpload) return null;
 
   // all twelve opening-collage prints, scattered around the card (polaroids carry a handwritten caption)
   const prints = Array.from({ length: 12 }, (_, i) => wedding.photos.collage?.[i] ?? `/images/c${i + 1}.webp`);
@@ -170,66 +178,68 @@ export default function SnapShare() {
           {snap?.intro && <p className="snap-intro">{snap.intro}</p>}
         </header>
 
-        <div className={`snap-panel reveal d1 ${parts.length === 2 ? "is-two" : parts.length === 1 ? "is-one" : ""}`}>
+        {/* two rows, each with its QR code on the left and what to do on the right */}
+        <div className="snap-panel reveal d1">
           <span className="snap-seal" aria-hidden><Monogram /></span>
-          {/* scan */}
-          {showScan && <div className="snap-col">
-            <ColHead n={num("scan")} title="Scan" sub="Open the invitation on any phone" />
-            <div className="snap-qr">{url ? <QR value={url} label={`QR code for ${url}`} /> : <span className="snap-qr-wait" />}</div>
-            <button type="button" className="snap-link" onClick={() => saveQr()} disabled={!url}>{Icons.download} Save QR</button>
-          </div>}
-
-          {/* share */}
-          {showShare && <div className="snap-col">
-            <ColHead n={num("share")} title="Share" sub="Send it to family and friends" />
-            <ul className="snap-socials">
-              {links.map((l) => (
-                <li key={l.key}>
-                  <a href={l.href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${l.label}`} title={l.label}>{Icons[l.key]}</a>
-                </li>
-              ))}
-              <li>
-                <button type="button" onClick={copyLink} disabled={!url} aria-label="Copy link" title="Copy link">
-                  {copied ? <IconCheck width={18} height={18} /> : Icons.link}
-                </button>
-              </li>
-            </ul>
-            {canShare && <button type="button" className="snap-btn" onClick={nativeShare}>{Icons.share} Share invitation</button>}
-            {wedding.hashtag && (
-              <button type="button" className="snap-tag" onClick={async () => (await copyText(wedding.hashtag)) && toast.show("Hashtag copied")}>
-                <span>{wedding.hashtag}</span> <IconCopy width={13} height={13} />
-              </button>
-            )}
-          </div>}
-
-          {/* upload */}
-          {showUpload && (
-            <div className={`snap-col ${fromQr ? "snap-col-hi" : ""}`}>
-              <ColHead n={num("upload")} title="Upload" sub={fromQr ? "Welcome! Pick the photos you took" : "Send us the photos you take"} />
-              <input className="snap-name" value={guest} onChange={(e) => setGuest(e.target.value)} maxLength={60} placeholder="Your name (optional)" autoComplete="name" aria-label="Your name (optional)" />
-              <button type="button" className="snap-drop" disabled={busy} onClick={() => input.current?.click()}
-                onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!busy) onFiles(Array.from(e.dataTransfer.files)); }}>
-                {Icons.camera}
-                <span><b>{busy ? "Sending…" : "Send us your photos"}</b><small>Up to {MAX_FILES} at a time</small></span>
-              </button>
-              <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => {
-                const files = Array.from(e.target.files ?? []);
-                e.target.value = "";
-                onFiles(files);
-              }} />
-              {progress && (
-                <div className="snap-sending" aria-live="polite">
-                  <span className="snap-bar"><i style={{ width: `${((progress.at - 0.5) / progress.total) * 100}%` }} /></span>
-                  <p className="snap-progress">Sending {progress.at} of {progress.total}…</p>
+          {(showScan || showShare) && (
+            <div className={`snap-row ${showScan && showShare ? "" : "is-single"}`}>
+              <RowHead title={showScan && showShare ? "Scan & Share" : showScan ? "Scan" : "Share"}
+                sub={showScan && showShare ? "Scan to open our invitation, or send it to family and friends" : showScan ? "Open the invitation on any phone" : "Send it to family and friends"} />
+              {showScan && <QrSide value={url} label={`QR code for ${url}`} onSave={() => saveQr()} />}
+              {showShare && (
+                <div className="snap-body">
+                  <ul className="snap-socials">
+                    {links.map((l) => (
+                      <li key={l.key}>
+                        <a href={l.href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${l.label}`} title={l.label}>{Icons[l.key]}</a>
+                      </li>
+                    ))}
+                    <li>
+                      <button type="button" onClick={copyLink} disabled={!url} aria-label="Copy link" title="Copy link">
+                        {copied ? <IconCheck width={18} height={18} /> : Icons.link}
+                      </button>
+                    </li>
+                  </ul>
+                  {canShare && <button type="button" className="snap-btn" onClick={nativeShare}>{Icons.share} Share invitation</button>}
                 </div>
               )}
-              {/* a QR that opens this upload card on another phone (or printed at the venue); always shown */}
-              <div className="snap-upqr">
-                <div className="snap-qr">{uploadUrl ? <QR value={uploadUrl} label="QR code to upload photos" /> : <span className="snap-qr-wait" />}</div>
-                <p className="snap-upqr-note">Scan to send photos straight from your phone</p>
-                <button type="button" className="snap-link" onClick={() => saveQr(uploadUrl, "photo-upload")} disabled={!uploadUrl}>{Icons.download} Save QR</button>
+              {showShare && wedding.hashtag && (
+                <button type="button" className="snap-tag" onClick={async () => (await copyText(wedding.hashtag)) && toast.show("Hashtag copied")}>
+                  <span>{wedding.hashtag}</span> <IconCopy width={13} height={13} />
+                </button>
+              )}
+            </div>
+          )}
+
+          {showUpload && (
+            <div className={`snap-row ${fromQr ? "snap-row-hi" : ""}`}>
+              <RowHead title="Upload" sub={fromQr ? "Welcome! Enter your name, then pick your photos" : "Enter your name, then send us the photos you take"} />
+              {/* opens this upload card on another phone (or printed at the venue) */}
+              <QrSide value={uploadUrl} label="QR code to upload photos" onSave={() => saveQr(uploadUrl, "photo-upload")} />
+              <div className="snap-body">
+                <div className="snap-namebox">
+                  <input ref={nameBox} className="snap-name" value={guest} onChange={(e) => { setGuest(e.target.value); setNoName(false); }} maxLength={60} required
+                    placeholder="Your name" autoComplete="name" aria-label="Your name (required)" aria-invalid={noName} aria-describedby={noName ? "snap-name-err" : undefined} />
+                  {noName && <p id="snap-name-err" className="snap-err" role="alert">Please enter your name first.</p>}
+                </div>
+                <button type="button" className="snap-drop" disabled={busy} onClick={choose}
+                  onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!busy) onFiles(Array.from(e.dataTransfer.files)); }}>
+                  {Icons.camera}
+                  <span><b>{busy ? "Sending…" : "Send us your photos"}</b><small>Up to {MAX_FILES} at a time</small></span>
+                </button>
+                <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  onFiles(files);
+                }} />
+                {progress && (
+                  <div className="snap-sending" aria-live="polite">
+                    <span className="snap-bar"><i style={{ width: `${((progress.at - 0.5) / progress.total) * 100}%` }} /></span>
+                    <p className="snap-progress">Sending {progress.at} of {progress.total}…</p>
+                  </div>
+                )}
+                {snap?.albumUrl && <a className="snap-album" href={snap.albumUrl} target="_blank" rel="noopener noreferrer">Open the shared album →</a>}
               </div>
-              {snap?.albumUrl && <a className="snap-album" href={snap.albumUrl} target="_blank" rel="noopener noreferrer">Open the shared album →</a>}
             </div>
           )}
         </div>
@@ -277,12 +287,23 @@ export default function SnapShare() {
   );
 }
 
-function ColHead({ n, title, sub }: { n: string; title: string; sub: string }) {
+function RowHead({ title, sub }: { title: string; sub: string }) {
   return (
-    <div className="snap-colhead">
-      {n && <span className="snap-num">{n}</span>}
+    <div className="snap-rowhead">
       <h3>{title}</h3>
       <p>{sub}</p>
+    </div>
+  );
+}
+
+/** The left side of a row: its QR code, with a small button on its bottom right corner to save it as a picture. */
+function QrSide({ value, label, onSave }: { value: string; label: string; onSave: () => void }) {
+  return (
+    <div className="snap-side">
+      <div className="snap-qr">
+        {value ? <QR value={value} label={label} /> : <span className="snap-qr-wait" />}
+        <button type="button" className="snap-save" onClick={onSave} disabled={!value} aria-label={`Save the ${label}`} title="Save QR">{Icons.download}</button>
+      </div>
     </div>
   );
 }

@@ -12,8 +12,9 @@ const abs = (u: string) => new URL(u, siteUrl).toString();
 // earlier template defaults that dashboard saves may still hold: they mean "the default preview" now
 const LEGACY_IMAGES = new Set(["/og/save-the-date.jpg", "/og/link-preview.jpg"]);
 
-/** The link preview (Messenger, Viber, WhatsApp, Telegram, iMessage…) for the site, or for one guest's personal link. */
-export function shareMeta(w: Wedding, to?: string | null): Metadata {
+/** The link preview (Messenger, Viber, WhatsApp, Telegram, iMessage…) for the site, or for one guest's personal link.
+ *  `extra`: one of the dashboard's Custom Links (/inviteOne). */
+export function shareMeta(w: Wedding, to?: string | null, extra = false): Metadata {
   // the old template default counts as "not chosen", so an earlier dashboard save still gets the new preview
   const chosen = w.meta.image && !LEGACY_IMAGES.has(w.meta.image) ? w.meta.image : "";
   const img = chosen || defaultWedding.meta.image || w.photos.slots.hero.d || w.photos.slots.hero.m;
@@ -35,11 +36,11 @@ export function shareMeta(w: Wedding, to?: string | null): Metadata {
 
   return {
     title, description,
-    // personal links: no og:url / canonical (Next would strip the ?to=, and Messenger would then fetch the plain
+    // personal and custom links: no og:url / canonical (Next would strip the ?to=, and Messenger would then fetch the plain
     // site's preview instead); apps use the shared link itself. They're also kept out of search engines.
-    robots: invite ? { index: false, follow: false } : null,
-    alternates: { canonical: invite ? null : "/" },
-    openGraph: { type: "website", ...(invite ? {} : { url: abs("/") }), siteName: `${couple} · Wedding`, locale: "en_PH", title, description, images },
+    robots: invite || extra ? { index: false, follow: false } : null,
+    alternates: { canonical: invite || extra ? null : "/" },
+    openGraph: { type: "website", ...(invite || extra ? {} : { url: abs("/") }), siteName: `${couple} · Wedding`, locale: "en_PH", title, description, images },
     twitter: { card: "summary_large_image", title, description, images: img ? [{ url: abs(img), alt }] : [] },
   };
 }
