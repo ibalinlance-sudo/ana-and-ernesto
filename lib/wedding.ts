@@ -1,6 +1,7 @@
 import { DEFAULT_ORDER } from "./sections";
 import type { CustomFont, FontRole, Sizes } from "./theme";
 import type { PlanItem, PlanTable } from "./floorPlan";
+import { LINER_DEFAULT, type CornerArt, type CornerPicture, type EnvFill, type EnvPicture, type DecorSpot } from "./opening";
 // ─────────────────────────────────────────────────────────────
 //  ALL INVITATION CONTENT LIVES HERE — edit this file per client.
 // ─────────────────────────────────────────────────────────────
@@ -25,6 +26,7 @@ export const defaultWedding = {
   endISO: "2027-02-21T22:00:00+08:00", // end of the reception (for search engines' event listing)
 
   meta: {
+    siteUrl: "", // live address for the printed invitation's QR code; "" = the address the site runs on
     title: "Pipo & Fendi · February 21, 2027 · Wedding Invitation",
     description: "Together with their families, Pipo & Fendi joyfully invite you to celebrate their wedding on Sunday, February 21, 2027 — ceremony at 3:30 PM and reception to follow at Sefriya Farm and Orchard (Grand Pavilion and Garden), Alitagtag, Batangas. Open your invitation and kindly RSVP.",
     // link preview shown in Messenger, Viber, WhatsApp, iMessage… (from og/newLinkPreview.png; a new file name makes apps fetch it fresh)
@@ -436,6 +438,23 @@ export const defaultWedding = {
     bouquetSide: "left" as "left" | "right",
     seal: "/monogram/seal.webp", // crimson FP wax seal with the script monogram (cracks in two on opening); "" = the drawn seal stamped with monogram-web.png
     dust: true, // floating golden specks
+    // decorations in the corners and at the sides of the scene (src "" = none); `sides` false hides the side ones
+    corners: {
+      "top-left": { src: "/decoration/top-left.webp", from: "top-left", mirror: false },
+      "top-right": { src: "/decoration/top-right.webp", from: "top-right", mirror: false },
+      "bottom-left": { src: "/decoration/bottom-left.webp", from: "bottom-left", mirror: false },
+      "bottom-right": { src: "/decoration/bottom-right.webp", from: "bottom-right", mirror: false },
+      "side-left": { src: "/decoration/bottom-left.webp", from: "bottom-left", mirror: false },
+      "side-left-leaf": { src: "/decoration/top-right.webp", from: "top-right", mirror: false },
+      "side-right": { src: "/decoration/top-right.webp", from: "top-right", mirror: false },
+    } as Record<DecorSpot, CornerArt>,
+    cornerSize: 100, // %
+    sides: true,
+    cornerPictures: [] as CornerPicture[], // uploaded in the dashboard
+    // pattern inside the envelope (liner) and printed on its outside; pictures uploaded for either are kept in `pictures`
+    liner: { src: LINER_DEFAULT, mode: "cover", size: 100, ratio: 1.5, strength: 100 } as EnvFill,
+    paper: { src: "", mode: "cover", size: 100, ratio: 1, strength: 60 } as EnvFill,
+    pictures: [] as EnvPicture[],
     colors: {} as Record<string, string>, // envelope / liner / seal colours, see lib/opening.ts ({} = original)
   },
 

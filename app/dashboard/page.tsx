@@ -6,9 +6,11 @@ import Login from "@/components/dashboard/Login";
 import { isAuthed, passwordConfigured } from "@/lib/auth";
 import { appsScriptConfigured, scriptPost } from "@/lib/appsScript";
 import { getContent } from "@/lib/content";
+import { siteUrl } from "@/lib/seo";
 import "./dashboard.css";
 import "./invites.css";
 import "./floorplan.css";
+import "./opening.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false, follow: false } };
@@ -34,7 +36,7 @@ export default async function DashboardPage() {
   const sheetUrl = /^https:\/\/docs\.google\.com\/spreadsheets\//.test(sheet) ? sheet : undefined;
   return (
     <LibraryProvider value={getLibrary()}>
-      <Dashboard initial={initial} connected={appsScriptConfigured()} invitesSource={invitesSource} sheetUrl={sheetUrl} driveUrl={drive} />
+      <Dashboard initial={initial} connected={appsScriptConfigured()} invitesSource={invitesSource} sheetUrl={sheetUrl} driveUrl={drive} siteUrl={siteUrl} />
     </LibraryProvider>
   );
 }

@@ -1,6 +1,7 @@
 // Resize in the browser, then upload through /api/admin/upload (→ Apps Script → Google Drive).
 
-type Opts = { maxEdge?: number; keepPng?: boolean };
+// keepPng: PNGs stay PNG. "alpha": any picture with see-through parts becomes a PNG, the rest (much smaller) JPG.
+type Opts = { maxEdge?: number; keepPng?: boolean | "alpha" };
 
 export function blobToBase64(b: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -40,6 +41,12 @@ async function decode(file: File): Promise<Decoded> {
   }
 }
 
+function seeThrough(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const px = ctx.getImageData(0, 0, w, h).data;
+  for (let i = 3; i < px.length; i += 4) if (px[i] < 250) return true;
+  return false;
+}
+
 export async function resizeImage(file: File, { maxEdge = 2200, keepPng = false }: Opts): Promise<Blob> {
   const bmp = await decode(file);
   const scale = Math.min(1, maxEdge / Math.max(bmp.width, bmp.height));
@@ -47,9 +54,9 @@ export async function resizeImage(file: File, { maxEdge = 2200, keepPng = false 
   const canvas = document.createElement("canvas");
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext("2d")!;
-  const png = keepPng && file.type === "image/png";
-  if (!png) { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); }
   ctx.drawImage(bmp.source, 0, 0, w, h);
+  const png = keepPng === "alpha" ? file.type !== "image/jpeg" && seeThrough(ctx, w, h) : keepPng && file.type === "image/png";
+  if (!png) { ctx.globalCompositeOperation = "destination-over"; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); }
   bmp.close();
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not process image"))), png ? "image/png" : "image/jpeg", 0.84)

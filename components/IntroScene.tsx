@@ -7,15 +7,8 @@ import CoupleName from "./CoupleName";
 import SealBurst from "./SealBurst";
 import EnvButterflies from "./EnvButterflies";
 import { defaultWedding } from "@/lib/wedding";
-import { BOUQUETS, bouquetSrc, openingPalette, type OpeningPalette } from "@/lib/opening";
-
-// the sprays framing the opening scene (public/decoration)
-// [class, picture]: the four corner sprays, plus two side sprays (reusing corner pictures, turned) to close the frame
-const FLORA = [
-  ["top-left", "top-left"], ["top-right", "top-right"], ["bottom-left", "bottom-left"], ["bottom-right", "bottom-right"],
-  ["side-left", "bottom-left"], ["side-right", "top-right"],
-  ["side-left-leaf", "top-right"], // the right side's palm leaves, mirrored onto the left
-] as const;
+import { EnvelopeFront, EnvelopeLiner, FlapInner, FlapOuter, SealBody } from "./EnvelopeArt";
+import { BOUQUETS, bouquetSrc, fillOf, floraOf, floraScale, openingPalette } from "@/lib/opening";
 
 // closed → opening (seal + flap) → rising (card drawn out) → ready (card stays in the envelope, photos fan out,
 // "View Invitation" button) → leaving → open
@@ -52,6 +45,7 @@ export default function IntroScene({ stage, onOpen, onView }: { stage: Stage; gu
   const o = { ...defaultWedding.opening, ...wedding.opening };
   o.bouquet = bouquetSrc(o.bouquet, defaultWedding.opening.bouquet);
   const pal = useMemo(() => openingPalette(o.colors), [o.colors]);
+  const liner = fillOf(o.liner, defaultWedding.opening.liner), paper = fillOf(o.paper, defaultWedding.opening.paper);
   const cardPhoto = slots.card.d ?? slots.card.m;
   const sidePhotos = ([["l", slots.envLeft], ["r", slots.envRight], ["c", slots.envCenter]] as const)
     .map(([side, s]) => [side, s?.m ?? s?.d] as const).filter(([, src]) => !!src);
@@ -172,9 +166,11 @@ export default function IntroScene({ stage, onOpen, onView }: { stage: Stage; gu
       <div className="intro-linen" />
       <div className="intro-leak" />
 
-      {/* watercolour hibiscus, heliconia and palm leaves framing the scene, like the printed invitation */}
-      <div className="intro-flora" aria-hidden>
-        {FLORA.map(([cls, pic]) => <img key={cls} className={`flora flora-${cls}`} src={`/decoration/${pic}.webp`} alt="" fetchPriority="high" decoding="async" />)}
+      {/* sprays framing the scene, like the printed invitation (dashboard → Opening → Decor) */}
+      <div className="intro-flora" aria-hidden style={{ ["--fk" as string]: floraScale(o.cornerSize) }}>
+        {floraOf(o.corners, o.sides !== false).map((f) => (
+          <span key={f.spot} className={`flora flora-${f.spot}`}><img src={f.src} alt="" fetchPriority="high" decoding="async" style={{ transform: f.turn }} /></span>
+        ))}
       </div>
 
       {o.dust !== false && <div className="intro-dust" aria-hidden>
@@ -195,7 +191,7 @@ export default function IntroScene({ stage, onOpen, onView }: { stage: Stage; gu
 
         <button ref={envRef} className={`env ${sidePhotos.some(([side]) => side === "c") ? "env-3" : ""}`} onClick={onOpen} aria-label="Open the invitation">
           <span className="env-shadow" />
-          <span className="env-back"><EnvelopeLiner id="back" p={pal} /></span>
+          <span className="env-back"><EnvelopeLiner p={pal} fill={liner} /></span>
 
           {/* photos tucked in behind the card; they fan out to the left and right once it is drawn out */}
           <span className="env-card-wrap">
@@ -253,12 +249,12 @@ export default function IntroScene({ stage, onOpen, onView }: { stage: Stage; gu
           <EnvButterflies fire={stage !== "closed"} envRef={envRef} />
 
           <span className="env-pocket">
-            <EnvelopeFront p={pal} />
+            <EnvelopeFront p={pal} fill={paper} />
           </span>
 
           <span className="env-flap">
-            <span className="flap-out"><FlapOuter p={pal} /></span>
-            <span className="flap-in"><FlapInner p={pal} /></span>
+            <span className="flap-out"><FlapOuter p={pal} fill={paper} /></span>
+            <span className="flap-in"><FlapInner p={pal} fill={liner} /></span>
           </span>
 
           {/* bouquet tucked over a bottom corner (mirrored for the right corner) */}
@@ -316,184 +312,6 @@ function Flourish({ sprig }: { sprig?: boolean }) {
       <path d="M6 7 H62" stroke="url(#orn-fade-l)" /><path d="M98 7 H154" stroke="url(#orn-fade-l)" transform="rotate(180 126 7)" />
       <path d="M80 2 L85 7 L80 12 L75 7 Z" fill="currentColor" fillOpacity=".25" />
       <path d="M74 7 q -6 -6 -12 -3 q 5 4 12 3 Z M86 7 q 6 -6 12 -3 q -5 4 -12 3 Z" fill="currentColor" fillOpacity=".2" />
-    </svg>
-  );
-}
-
-/* ───────── envelope artwork (SVG) ───────── */
-// Matte envelope, floral paper liner, wax seal. Colours come from the dashboard (lib/opening.ts).
-
-const SHADOW = "#2c2e0b"; // deep moss: the envelope's fold and drop shadows
-type P = { p: OpeningPalette };
-
-// matte paper: fine tooth + soft mottling, multiplied over the flat colour
-function PaperDefs({ id }: { id: string }) {
-  return (
-    <>
-      <filter id={`grain-${id}`} x="0" y="0" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="4" result="n" />
-        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.12  0 0 0 0 0.14  0 0 0 0 0.04  0 0 0 0.11 0" />
-        <feComposite in2="SourceGraphic" operator="in" />
-      </filter>
-      <filter id={`mottle-${id}`} x="0" y="0" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.018 0.03" numOctaves="3" seed="11" result="m" />
-        <feColorMatrix in="m" type="matrix" values="0 0 0 0 0.2  0 0 0 0 0.24  0 0 0 0 0.06  0 0 0 0.09 -0.02" />
-        <feComposite in2="SourceGraphic" operator="in" />
-      </filter>
-      {/* paper tooth lit from the top-left: tiny highlights and pits */}
-      <filter id={`tooth-${id}`} x="0" y="0" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="t" />
-        <feDiffuseLighting in="t" surfaceScale="0.9" lightingColor="#fff" result="l"><feDistantLight azimuth="225" elevation="58" /></feDiffuseLighting>
-        <feColorMatrix in="l" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.16 0 0 0 -0.1" />
-        <feComposite in2="SourceGraphic" operator="in" />
-      </filter>
-    </>
-  );
-}
-
-const Paper = ({ d, id }: { d: string; id: string }) => (
-  <>
-    <path d={d} fill="#fff" filter={`url(#mottle-${id})`} />
-    <path d={d} fill="#fff" filter={`url(#tooth-${id})`} />
-    <path d={d} fill="#fff" filter={`url(#grain-${id})`} />
-  </>
-);
-
-function EnvelopeFront({ p }: P) {
-  // side flaps meet under the bottom flap; the bottom flap rises in a soft curved V to a rounded point
-  const left = "M0 6 Q0 0 6 2 L292 214 Q300 222 292 230 L6 412 Q0 414 0 408 Z";
-  const right = "M600 6 Q600 0 594 2 L308 214 Q300 222 308 230 L594 412 Q600 414 600 408 Z";
-  const bottomEdge = "M0 398 C 96 336, 196 268, 270 214 Q300 190 330 214 C 404 268, 504 336, 600 398";
-  const bottom = `${bottomEdge} L600 408 Q600 414 594 414 L6 414 Q0 414 0 408 Z`;
-  return (
-    <svg className="env-svg" viewBox="0 0 600 414" preserveAspectRatio="none" aria-hidden>
-      <defs>
-        <PaperDefs id="front" />
-        <linearGradient id="sideL" x1="0" y1="0" x2="1" y2=".3">
-          <stop offset="0" stopColor={p.env} /><stop offset=".7" stopColor={p.envShade} /><stop offset="1" stopColor={p.envDeep} />
-        </linearGradient>
-        <linearGradient id="sideR" x1="1" y1="0" x2="0" y2=".3">
-          <stop offset="0" stopColor={p.env} /><stop offset=".7" stopColor={p.envShade} /><stop offset="1" stopColor={p.envDeep} />
-        </linearGradient>
-        <linearGradient id="bottomG" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor={p.env} /><stop offset=".75" stopColor={p.envLight} /><stop offset="1" stopColor={p.envLighter} />
-        </linearGradient>
-        {/* the bottom flap sits on top of the side flaps: soft contact shadow just above its edge */}
-        <filter id="foldShadow" x="-10%" y="-30%" width="120%" height="160%">
-          <feDropShadow dx="0" dy="-1.5" stdDeviation="2.2" floodColor={SHADOW} floodOpacity="0.3" />
-        </filter>
-        <filter id="sideShadow" x="-10%" y="-10%" width="120%" height="120%">
-          <feDropShadow dx="0" dy="0" stdDeviation="1.6" floodColor={SHADOW} floodOpacity="0.22" />
-        </filter>
-      </defs>
-      <path d={left} fill="url(#sideL)" filter="url(#sideShadow)" />
-      <path d={right} fill="url(#sideR)" filter="url(#sideShadow)" />
-      <Paper d={left} id="front" />
-      <Paper d={right} id="front" />
-      <path d={bottom} fill="url(#bottomG)" filter="url(#foldShadow)" />
-      <Paper d={bottom} id="front" />
-      {/* crisp folded edge: bright lip, then a hairline shadow under it */}
-      <path d={bottomEdge} fill="none" stroke={p.edge} strokeOpacity=".75" strokeWidth="1.1" transform="translate(0 1)" />
-      <path d={bottomEdge} fill="none" stroke={SHADOW} strokeOpacity=".22" strokeWidth=".8" transform="translate(0 -.6)" />
-      {/* slight crease where the side flaps fold at the outer edges */}
-      <path d="M1.5 8 L1.5 406 M598.5 8 L598.5 406" stroke={p.edge} strokeOpacity=".35" strokeWidth="1" />
-    </svg>
-  );
-}
-
-function FlapOuter({ p }: P) {
-  const edge = "M0 4 C 104 72, 214 158, 270 204 Q300 230 330 204 C 386 158, 496 72, 600 4";
-  const shape = `M0 4 Q0 0 6 0 L594 0 Q600 0 600 4 C 496 72, 386 158, 330 204 Q300 230 270 204 C 214 158, 104 72, 0 4 Z`;
-  return (
-    <svg className="env-svg flap-svg" viewBox="0 0 600 240" preserveAspectRatio="none" aria-hidden>
-      <defs>
-        <PaperDefs id="flap" />
-        <linearGradient id="flapG" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={p.envShade} /><stop offset=".45" stopColor={p.env} /><stop offset="1" stopColor={p.envLighter} />
-        </linearGradient>
-        <filter id="flapShadow" x="-5%" y="-5%" width="110%" height="140%">
-          <feDropShadow dx="0" dy="2.5" stdDeviation="2.4" floodColor={SHADOW} floodOpacity="0.3" />
-          <feDropShadow dx="0" dy="8" stdDeviation="8" floodColor={SHADOW} floodOpacity="0.14" />
-        </filter>
-      </defs>
-      <path d={shape} fill="url(#flapG)" filter="url(#flapShadow)" />
-      <Paper d={shape} id="flap" />
-      <path d={edge} fill="none" stroke={p.edge} strokeOpacity=".7" strokeWidth="1.1" transform="translate(0 -.8)" />
-      <path d="M0 1 L600 1" stroke={p.edge} strokeOpacity=".4" strokeWidth="1.2" />
-    </svg>
-  );
-}
-
-function FlapInner({ p }: P) {
-  const d = "M0 240 L600 240 L600 236 C 496 168, 386 82, 330 36 Q300 10 270 36 C 214 82, 104 168, 0 236 Z";
-  return (
-    <svg className="env-svg flap-svg" viewBox="0 0 600 240" preserveAspectRatio="none" aria-hidden>
-      <defs><LinerPattern id="flapin" p={p} /></defs>
-      <path d={d} fill={p.env} />
-      {/* liner sits inside an olive border, like a lined envelope */}
-      <path d={d} fill="url(#liner-flapin)" transform="translate(300 240) scale(.9) translate(-300 -240)" />
-    </svg>
-  );
-}
-
-// the liner: the couple's floral paper (public/images/details/envelope-liner.webp), cropped to fill the envelope
-const LINER_SRC = "/images/details/envelope-liner.webp";
-
-function LinerPattern({ id }: P & { id: string }) {
-  return (
-    <pattern id={`liner-${id}`} width="600" height="414" patternUnits="userSpaceOnUse">
-      <image href={LINER_SRC} width="600" height="414" preserveAspectRatio="xMidYMid slice" />
-    </pattern>
-  );
-}
-
-function EnvelopeLiner({ id, p }: P & { id: string }) {
-  return (
-    <svg className="env-svg" viewBox="0 0 600 414" preserveAspectRatio="none" aria-hidden>
-      <defs><LinerPattern id={id} p={p} /></defs>
-      <rect width="600" height="414" rx="5" fill={p.env} />
-      <rect x="22" y="20" width="556" height="394" rx="3" fill={`url(#liner-${id})`} />
-    </svg>
-  );
-}
-
-// the seal: the couple's own wax-seal picture (opening.seal) when set, else the drawn one in the envelope colours
-function SealBody({ id, p, src }: P & { id: string; src?: string }) {
-  if (src) return <img className="seal-img" src={src} alt="" fetchPriority="high" />;
-  return (
-    <>
-      <WaxSeal id={id} p={p} />
-      <span className="seal-mono seal-mono-shadow"><Monogram /></span>
-      <span className="seal-mono seal-mono-light"><Monogram /></span>
-      <span className="seal-mono"><Monogram /></span>
-    </>
-  );
-}
-
-// warm wine wax seal (no blue in the reds, so it never reads violet) with a soft gold rim and the stamped monogram
-function WaxSeal({ id, p }: P & { id: string }) {
-  return (
-    <svg className="seal-svg" viewBox="0 0 120 120" aria-hidden>
-      <defs>
-        <radialGradient id={`waxG-${id}`} cx="36%" cy="30%" r="75%">
-          <stop offset="0" stopColor={p.waxHi} /><stop offset=".45" stopColor={p.wax} /><stop offset="1" stopColor={p.waxDark} />
-        </radialGradient>
-        <radialGradient id={`waxInner-${id}`} cx="60%" cy="65%" r="70%">
-          <stop offset="0" stopColor={p.waxIn1} /><stop offset="1" stopColor={p.waxIn2} />
-        </radialGradient>
-        <filter id={`waxShadow-${id}`} x="-30%" y="-30%" width="160%" height="160%">
-          <feDropShadow dx="1" dy="4" stdDeviation="3.5" floodColor="#3b0a14" floodOpacity=".55" />
-        </filter>
-      </defs>
-      {/* irregular poured-wax edge */}
-      <path filter={`url(#waxShadow-${id})`} fill={`url(#waxG-${id})`}
-        d="M60 4 C 74 3, 82 9, 92 12 C 104 16, 109 26, 113 37 C 118 48, 116 58, 117 68 C 118 82, 111 92, 102 101 C 93 110, 82 115, 68 116 C 55 118, 44 117, 33 111 C 21 105, 12 97, 7 85 C 2 73, 3 62, 4 51 C 5 39, 10 27, 19 19 C 29 10, 44 5, 60 4 Z" />
-      {/* stamped recess */}
-      <circle cx="60" cy="60" r="38" fill={`url(#waxInner-${id})`} />
-      <circle cx="60" cy="60" r="38" fill="none" stroke="#47101b" strokeOpacity=".5" strokeWidth="2" />
-      <circle cx="60" cy="60" r="40.5" fill="none" stroke="#ced255" strokeOpacity=".32" strokeWidth="1.5" />
-      {/* glossy highlight */}
-      <ellipse cx="40" cy="30" rx="16" ry="7" fill="#fff" fillOpacity=".16" transform="rotate(-30 40 30)" />
     </svg>
   );
 }

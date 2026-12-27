@@ -13,6 +13,7 @@ import { normalizePlan } from "@/lib/floorPlan";
 import type { InvitesSource } from "@/lib/content";
 import EntourageEditor from "./EntourageEditor";
 import InvitesTable from "./InvitesTable";
+import InvitationButton from "./InvitationButton";
 import StoryEditor from "./StoryEditor";
 import ThemeEditor from "./ThemeEditor";
 import OpeningEditor, { SlotEditor } from "./OpeningEditor";
@@ -34,7 +35,7 @@ const fromLocal = (v: string) => `${v}:00+08:00`;
 const labelFor = (v: string) =>
   new Date(`${v}:00+08:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Manila" });
 
-export default function Dashboard({ initial, connected, invitesSource, sheetUrl, driveUrl }: { initial: Wedding; connected: boolean; invitesSource?: InvitesSource; sheetUrl?: string; driveUrl?: string }) {
+export default function Dashboard({ initial, connected, invitesSource, sheetUrl, driveUrl, siteUrl }: { initial: Wedding; connected: boolean; invitesSource?: InvitesSource; sheetUrl?: string; driveUrl?: string; siteUrl: string }) {
   const [c, setC] = useState<Wedding>(initial);
   const [saved, setSaved] = useState(() => JSON.stringify(initial));
   const [tab, setTab] = useState<Tab>("couple");
@@ -163,13 +164,12 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
           {NAV.map(([id, label]) => (
             <button key={id} className={tab === id ? "on" : ""} onClick={() => go(id)}><Icon name={id} />{label}</button>
           ))}
-          {(sheetUrl || driveUrl) && (
-            <div className="db-nav-links">
-              <span>Your files</span>
-              {sheetUrl && <a href={sheetUrl} target="_blank" rel="noopener noreferrer"><Icon name="sheet" />Google Sheet<Icon name="external" size={13} /></a>}
-              {driveUrl && <a href={driveUrl} target="_blank" rel="noopener noreferrer"><Icon name="drive" />Google Drive<Icon name="external" size={13} /></a>}
-            </div>
-          )}
+          <div className="db-nav-links">
+            <span>Your files</span>
+            <InvitationButton w={c} siteUrl={siteUrl} />
+            {sheetUrl && <a href={sheetUrl} target="_blank" rel="noopener noreferrer"><Icon name="sheet" />Google Sheet<Icon name="external" size={13} /></a>}
+            {driveUrl && <a href={driveUrl} target="_blank" rel="noopener noreferrer"><Icon name="drive" />Google Drive<Icon name="external" size={13} /></a>}
+          </div>
         </nav>
 
         <main className="db-main">
@@ -205,8 +205,12 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
                   </div>
                 </Grid>
               </Card>
-              <Card title="Sharing preview">
+              <Card title="Sharing">
                 <Grid>
+                  <div className="db-wide">
+                    <Text label="Live website address" value={c.meta.siteUrl ?? ""} placeholder="https://your-website.com" onChange={(v) => up((d) => { d.meta.siteUrl = v; })}
+                      hint="The QR code on the invitation PDF opens this. Leave empty to use the address your live site runs on." />
+                  </div>
                   <Text label="Page title" value={c.meta.title} onChange={(v) => up((d) => { d.meta.title = v; })} />
                   <Text label="Description" value={c.meta.description} onChange={(v) => up((d) => { d.meta.description = v; })} />
                   <div className="db-wide">
@@ -329,6 +333,7 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
             <Section id="invites" title="Personal Invites"
               desc="Each person gets their own link that opens a personal letter (“Hello, Tito Orly … Will you be our Ninong?”). The list is stored in the “Invites” tab of your Google Sheet. An entourage role adds the person to the Entourage, and they appear on the website once their status is Approved.">
               <SheetNotice source={invitesSource} />
+              <a className="db-btn db-inv-all" href="/invites" target="_blank" rel="noopener noreferrer"><Icon name="link" size={16} />Invite links</a>
               <InvitesTable w={c} savedNames={savedNames} origin={origin} roles={roles} onChange={setInvites} onAddRole={addRole} />
               <Card title="Roles">
                 <p className="db-hint">
@@ -360,7 +365,6 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
                 <Area label="Share message" rows={4} value={c.letter.shareMessage} onChange={(v) => up((d) => { d.letter.shareMessage = v; })}
                   hint="Pre-filled when you tap Share. Use {nickname}, {name}, {role}, {couple} and {link}." />
               </Card>
-              <a className="db-btn db-btn-ghost db-inv-all" href="/invites" target="_blank" rel="noopener noreferrer"><Icon name="external" size={16} />Open the printable list of all links</a>
             </Section>
           )}
 
@@ -524,7 +528,7 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
             </div>
             <div className="db-sheet-foot">
               <a className="db-btn" href="/" target="_blank" rel="noopener noreferrer"><Icon name="external" />View site</a>
-              <a className="db-btn" href="/invites" target="_blank" rel="noopener noreferrer"><Icon name="invites" />Invite links</a>
+              <InvitationButton w={c} siteUrl={siteUrl} className="db-btn" />
               {sheetUrl && <a className="db-btn" href={sheetUrl} target="_blank" rel="noopener noreferrer"><Icon name="sheet" />Google Sheet</a>}
               {driveUrl && <a className="db-btn" href={driveUrl} target="_blank" rel="noopener noreferrer"><Icon name="drive" />Google Drive</a>}
               <button className="db-btn" onClick={logout}><Icon name="logout" />Log out</button>

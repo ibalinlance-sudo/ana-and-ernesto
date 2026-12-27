@@ -293,8 +293,15 @@ export function useUploader(enabled = true) {
   return { busy, err, run };
 }
 
+/** Tags an image's frame with its shape (data-shape), so portrait photos show upright and landscape ones wide. */
+const markShape = (img: HTMLImageElement | null) => {
+  if (!img?.naturalWidth || !img.parentElement) return;
+  const r = img.naturalWidth / img.naturalHeight;
+  img.parentElement.dataset.shape = r > 1.1 ? "landscape" : r < 0.9 ? "portrait" : "square";
+};
+
 export function PhotoPicker({ label, value, onChange, enabled = true, keepPng, maxEdge, hint, accept = "image/*", audio, prefer, library = !audio }: {
-  label: string; value: string; onChange: (v: string) => void; enabled?: boolean; keepPng?: boolean; maxEdge?: number; hint?: string; accept?: string; audio?: boolean;
+  label: string; value: string; onChange: (v: string) => void; enabled?: boolean; keepPng?: boolean | "alpha"; maxEdge?: number; hint?: string; accept?: string; audio?: boolean;
   prefer?: "portrait" | "landscape"; library?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -363,10 +370,10 @@ export function PhotoGrid({ label, items, onChange, enabled = true, fixed, hint,
     <div className="db-field">
       <span className="db-label">{label} <em>({items.length})</em></span>
       {hint && <small className="db-hint">{hint}</small>}
-      <div className="db-pgrid">
+      <div className={`db-pgrid ${fixed ? "is-fixed" : ""}`}>
         {items.map((src, i) => (
           <figure key={src + i} className="db-pitem">
-            <img src={src} alt="" loading="lazy" />
+            <img src={src} alt="" loading="lazy" ref={markShape} onLoad={(e) => markShape(e.currentTarget)} />
             <figcaption>
               <span className="db-num">{i + 1}</span>
               <span className="db-rowtools">

@@ -60,7 +60,7 @@
 .db-inv-table .db-c-tools { text-align: right; }
 .db-inv-table .db-rowtools { margin-top: 4px; }
 .db-inv-empty { padding: 28px 16px; text-align: center; color: var(--db-soft); }
-.db-inv-all { margin-top: -4px; }
+.db-inv-all { margin-bottom: 14px; }
 
 /* status dropdown, coloured by value */
 .db-field .db-status-select, .db-status-select { width: auto; }
@@ -234,3 +234,12 @@
 .db-chip:hover { border-color: var(--db-gold); background: #fdfaf4; }
 @media (max-width: 640px) { .db-chip { padding: 9px 14px; font-size: 14px; } }
 .db-updated { white-space: nowrap; }
+
+/* message after downloading the invitation PDF */
+.db-pdf-note { position: fixed; z-index: 70; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(440px, calc(100% - 24px)); display: flex; align-items: flex-start; gap: 12px; padding: 14px 12px 14px 18px; border-radius: 14px; background: #2a1218; color: #f5f0e8; font-size: .92rem; line-height: 1.45; box-shadow: 0 14px 40px rgba(24,24,24,.35); }
+.db-pdf-note.is-err { background: #6b1f1a; }
+.db-pdf-note > div { flex: 1; min-width: 0; }
+.db-pdf-note p { margin: 4px 0 0; }
+.db-pdf-note a { color: #f0cf8f; text-decoration: underline; text-underline-offset: 3px; }
+.db-pdf-note button { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: rgba(255,255,255,.1); color: inherit; cursor: pointer; }
+.db-has-bar > .db-pdf-note { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 72px); } /* above the save bar */
