@@ -326,8 +326,10 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
               desc="Everyone here also has a personal invite, so adding or renaming someone here updates Personal Invites too. Only Approved people appear in the Entourage on the website.">
               <SheetNotice source={invitesSource} />
               <Card>
-                <Text label="Families (shown under “The Entourage”)" value={c.entourageFamilies ?? ""} placeholder="e.g. Vallejo – Lamela"
-                  onChange={(v) => up((d) => { d.entourageFamilies = v; })} hint="The two families’ surnames. Leave empty to hide the line." />
+                <Text label="Heading on the website" value={c.entourageTitle ?? ""} placeholder="Our Circle of Love"
+                  onChange={(v) => up((d) => { d.entourageTitle = v; })} />
+                <Text label="Line under the heading" value={c.entourageFamilies ?? ""} placeholder="e.g. 70 Years of Grace • 50 Years of Forever"
+                  onChange={(v) => up((d) => { d.entourageFamilies = v; })} hint="Leave empty to hide the line." />
               </Card>
               <EntourageEditor w={c} onChange={setInvites} />
             </Section>
@@ -429,14 +431,14 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
           )}
 
           {tab === "music" && (
-            <Section id="music" title="Music" desc="Plays after the guest opens the envelope, with a play/pause button.">
+            <Section id="music" title="Music" desc="Starts as the page loads, or at the guest’s first tap where the browser blocks sound until then.">
               <Card>
                 <PhotoPicker label="Song (MP3 or M4A, up to 4 MB)" audio accept="audio/mpeg,audio/mp4,audio/x-m4a,.mp3,.m4a" value={c.music} enabled={connected}
                   onChange={(v) => up((d) => { d.music = v; })} hint="TikTok/YouTube links can't be played on the site — download the song as an MP3 first." />
                 {c.music !== defaultWedding.music && (
                   <div className="db-music-default">
                     <p className="db-hint">The site also comes with <b>Walong Bilyon (Wedding Version)</b>, which is too large to upload here.</p>
-                    <button className="db-btn" onClick={() => up((d) => { d.music = defaultWedding.music; })}><Icon name="music" />Use Walong Bilyon</button>
+                    <button className="db-btn" onClick={() => up((d) => { d.music = defaultWedding.music; })}><Icon name="music" />Use the original song</button>
                   </div>
                 )}
               </Card>

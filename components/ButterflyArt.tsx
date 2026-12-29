@@ -9,12 +9,12 @@ type Tone = {
   stroke: string; band: string; vein: string; eye: string; spot: string;
 };
 export const BUTTERFLY_TONES: Tone[] = [
-  { wing: ["#b5304f", "#e0607e", "#f29aac", "#fbd3da", "#d9506f"], stroke: "#8a1f3d", band: "#7a1a35", vein: "#6b1530", eye: "#7a1a35", spot: "#fff8f2" }, // hibiscus pink
-  { wing: ["#d4583f", "#ee8a6a", "#f7b593", "#fde2cf", "#e07052"], stroke: "#a8432f", band: "#8e3524", vein: "#7a2e1f", eye: "#5a2a14", spot: "#fff8f2" }, // coral peach
-  { wing: ["#c9962c", "#ebc260", "#f8dc95", "#fff3d4", "#d9a73e"], stroke: "#8e6a1c", band: "#565713", vein: "#6b5416", eye: "#565713", spot: "#fffaf0" }, // butter yellow
-  { wing: ["#5d86b8", "#86a9d4", "#b2cce8", "#e6f0fa", "#7699c6"], stroke: "#3f6491", band: "#2f4f74", vein: "#365a85", eye: "#7a1a35", spot: "#ffffff" }, // powder blue
-  { wing: ["#6b7019", "#9da32c", "#c8cd62", "#eef0c4", "#898c27"], stroke: "#4f5212", band: "#3d3f0e", vein: "#45470f", eye: "#ec8195", spot: "#fffbe8" }, // mossy swallowtail
-  { wing: ["#d97a8f", "#efa9b6", "#f8cfd6", "#fff0f2", "#e590a2"], stroke: "#a43a55", band: "#7a1a35", vein: "#93334c", eye: "#565713", spot: "#fff8f2" }, // blush & burgundy
+  { wing: ["#a57240", "#dbac65", "#e9cda3", "#f6ead8", "#d7a252"], stroke: "#7a542f", band: "#6b4a29", vein: "#5c4024", eye: "#6b4a29", spot: "#fff8f2" }, // hibiscus pink
+  { wing: ["#d29841", "#dfb679", "#e9cca1", "#f6e9d6", "#d8a65a"], stroke: "#9b6c3c", band: "#805932", vein: "#6e4c2b", eye: "#4f371f", spot: "#fff8f2" }, // coral peach
+  { wing: ["#c9962c", "#ebc260", "#f8dc95", "#fff3d4", "#d9a73e"], stroke: "#8e6a1c", band: "#503c1b", vein: "#6b5416", eye: "#503c1b", spot: "#fffaf0" }, // butter yellow
+  { wing: ["#b89b5d", "#d4bb86", "#e8d7b2", "#f8f3e8", "#c6ad76"], stroke: "#91773f", band: "#745b2f", vein: "#856836", eye: "#6b4a29", spot: "#ffffff" }, // powder blue
+  { wing: ["#674e22", "#a17d2e", "#cdab62", "#efe2c5", "#86652d"], stroke: "#4b3919", band: "#3a2c13", vein: "#403116", eye: "#e3bf8a", spot: "#fffbe8" }, // mossy swallowtail
+  { wing: ["#d9b37a", "#ecd2ac", "#f5e7d2", "#fcf8f3", "#e5c390"], stroke: "#a06f3e", band: "#6b4a29", vein: "#8f6337", eye: "#503c1b", spot: "#fff8f2" }, // blush & burgundy
 ];
 const toneOf = (i: number) => BUTTERFLY_TONES[((i % BUTTERFLY_TONES.length) + BUTTERFLY_TONES.length) % BUTTERFLY_TONES.length];
 
@@ -80,14 +80,14 @@ function Body() {
     <svg className="bf-body" viewBox="0 0 20 110" aria-hidden>
       <defs>
         <linearGradient id="bf-body-g" x1="0" x2="1">
-          <stop offset="0" stopColor="#3b2a20" /><stop offset=".45" stopColor="#6b5a48" /><stop offset="1" stopColor="#2e2018" />
+          <stop offset="0" stopColor="#3b2e20" /><stop offset=".45" stopColor="#6b5a48" /><stop offset="1" stopColor="#2e2318" />
         </linearGradient>
       </defs>
       {/* antennae with clubbed tips */}
-      <g fill="none" stroke="#3b2a20" strokeWidth=".9" strokeLinecap="round">
+      <g fill="none" stroke="#3b2e20" strokeWidth=".9" strokeLinecap="round">
         <path d="M9 30 C 7 20, 3 12, 0 4" /><path d="M11 30 C 13 20, 17 12, 20 4" />
       </g>
-      <circle cx="0.6" cy="4.5" r="1.4" fill="#3b2a20" /><circle cx="19.4" cy="4.5" r="1.4" fill="#3b2a20" />
+      <circle cx="0.6" cy="4.5" r="1.4" fill="#3b2e20" /><circle cx="19.4" cy="4.5" r="1.4" fill="#3b2e20" />
       <ellipse cx="10" cy="34" rx="3.6" ry="3.4" fill="url(#bf-body-g)" />
       <ellipse cx="10" cy="46" rx="3.8" ry="9" fill="url(#bf-body-g)" />
       <ellipse cx="10" cy="72" rx="2.8" ry="17" fill="url(#bf-body-g)" />

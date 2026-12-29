@@ -9,10 +9,10 @@ import { useEffect } from "react";
 // One canvas per area, drawn only while it is on screen; nothing runs for visitors who ask for reduced motion.
 
 // [rgb, weight] — on light paper: hibiscus pink, butter yellow, moss olive, a touch of peach and burgundy; on dark panels: butter golds and pink
-const LIGHT = [["236,129,149", 4], ["240,200,120", 4], ["137,140,39", 3], ["248,190,160", 2], ["122,26,53", 1]] as const;
-const DARK = [["252,222,162", 4], ["246,206,140", 4], ["240,160,175", 3], ["255,240,225", 1]] as const;
+const LIGHT = [["227, 191, 138", 4], ["240,200,120", 4], ["134, 101, 45", 3], ["236, 210, 172", 2], ["107, 74, 41", 1]] as const;
+const DARK = [["252,222,162", 4], ["246,206,140", 4], ["234, 207, 166", 3], ["255,240,225", 1]] as const;
 // falling petals (light paper only): blush, hibiscus pink, peach, a little butter yellow
-const PETALS = [["247,196,204", 4], ["236,129,149", 3], ["248,190,160", 3], ["252,222,162", 2]] as const;
+const PETALS = [["242, 226, 201", 4], ["227, 191, 138", 3], ["236, 210, 172", 3], ["252,222,162", 2]] as const;
 type Kind = "speck" | "bokeh" | "star" | "petal";
 type Mote = { k: Kind; x: number; y: number; r: number; vy: number; sway: number; sp: number; ph: number; a: number; tw: number; c: string; rot: number; vr: number };
 

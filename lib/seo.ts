@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
 import { defaultWedding, findInvite, type Wedding } from "./wedding";
-import { weekdayOf } from "./date";
 
 // Link previews need absolute URLs. Set NEXT_PUBLIC_SITE_URL to the live address (e.g. https://chanandpia.com);
 // on Vercel the production domain is picked up automatically.
-export const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "") ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+// A missing https:// is added, and a localhost address left over from development is ignored on Vercel: a preview picture
+// that points at localhost would never load in Messenger.
+const withScheme = (u: string) => (/^https?:\/\//i.test(u) ? u : `${/^(localhost|127\.)/i.test(u) ? "http" : "https"}://${u}`);
+const isLocal = (u: string) => /^(https?:\/\/)?(localhost|127\.)/i.test(u);
+function resolveSiteUrl() {
+  const set = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim();
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL || "";
+  const pick = set && !(vercel && isLocal(set)) ? set : vercel || "localhost:3000";
+  try { return new URL(withScheme(pick)).origin; } catch { return vercel ? withScheme(vercel) : "http://localhost:3000"; }
+}
+export const siteUrl = resolveSiteUrl();
 const abs = (u: string) => new URL(u, siteUrl).toString();
 // earlier template defaults that dashboard saves may still hold: they mean "the default preview" now
 const LEGACY_IMAGES = new Set(["/og/save-the-date.jpg", "/og/link-preview.jpg"]);
@@ -23,11 +29,11 @@ export function shareMeta(w: Wedding, to?: string | null, extra = false): Metada
   const nick = invite ? invite.nickname.trim() || invite.name.trim().split(/\s+/)[0] : "";
 
   // a personal link keeps the question a surprise: it only says there is one, just for them
-  const title = invite ? `${nick}, ${couple} have a special question for you` : w.meta.title;
+  const title = invite ? `${nick}, you’re invited to ${w.celebration.name}` : w.meta.title;
   const description = invite
-    ? `We’re getting married on ${weekdayOf(w)}, ${w.dateLabel}! Open your personal invitation from ${couple}.`
+    ? `Celebrate with ${couple} on ${w.dateLabel}. Open your personal invitation.`
     : w.meta.description;
-  const alt = `${couple} — wedding invitation · ${weekdayOf(w)}, ${w.dateLabel}${w.ceremony.time ? `, ${w.ceremony.time}` : ""} · ${w.ceremony.name}`;
+  const alt = `${couple} — ${w.celebration.name} · ${w.dateLabel}${w.ceremony.time ? `, ${w.ceremony.time}` : ""} · ${w.ceremony.name}`;
   const type = img?.endsWith(".png") ? "image/png" : img?.endsWith(".webp") ? "image/webp" : "image/jpeg";
   // the built-in picture's real size; any other picture is declared at the usual 1200×630
   const own = img === defaultWedding.meta.image;
@@ -40,7 +46,7 @@ export function shareMeta(w: Wedding, to?: string | null, extra = false): Metada
     // site's preview instead); apps use the shared link itself. They're also kept out of search engines.
     robots: invite || extra ? { index: false, follow: false } : null,
     alternates: { canonical: invite || extra ? null : "/" },
-    openGraph: { type: "website", ...(invite || extra ? {} : { url: abs("/") }), siteName: `${couple} · Wedding`, locale: "en_PH", title, description, images },
+    openGraph: { type: "website", ...(invite || extra ? {} : { url: abs("/") }), siteName: `${w.celebration.name}`, locale: "en_PH", title, description, images },
     twitter: { card: "summary_large_image", title, description, images: img ? [{ url: abs(img), alt }] : [] },
   };
 }
@@ -54,7 +60,7 @@ export function eventJsonLd(w: Wedding) {
   return {
     "@context": "https://schema.org",
     "@type": "Event",
-    name: `The Wedding of ${couple}`,
+    name: `${w.celebration.name}: ${couple}`,
     description: w.meta.description,
     startDate: w.dateISO,
     ...(w.endISO ? { endDate: w.endISO } : {}),

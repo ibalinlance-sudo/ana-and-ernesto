@@ -25,7 +25,7 @@ function qrPng(value: string, scale = 16) {
   c.width = c.height = size;
   const ctx = c.getContext("2d")!;
   ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = "#9c2b41";
+  ctx.fillStyle = "#8f6438";
   for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) ctx.fillRect((k + pad) * scale, (r + pad) * scale, scale, scale);
   return c.toDataURL("image/png");
 }
@@ -63,7 +63,7 @@ export default function SnapShare() {
 
   // the address of this page (the site, or a custom link like /inviteOne) — never the guest's personal ?to= link
   useEffect(() => {
-    setUrl(`${(process.env.NEXT_PUBLIC_SITE_URL || window.location.origin).replace(/\/$/, "")}${window.location.pathname}`);
+    setUrl(`${(/^https?:\/\/(?!localhost|127\.)/i.test(process.env.NEXT_PUBLIC_SITE_URL ?? "") ? process.env.NEXT_PUBLIC_SITE_URL! : window.location.origin).replace(/\/$/, "")}${window.location.pathname}`);
     setCanShare(typeof navigator.share === "function");
     setTouch(navigator.maxTouchPoints > 0);
     setFromQr(new URLSearchParams(window.location.search).has("upload"));
@@ -72,7 +72,7 @@ export default function SnapShare() {
   const uploadUrl = url && `${url}?upload=1`;
 
   const couple = `${wedding.groom} & ${wedding.bride}`;
-  const text = `You're invited to the wedding of ${couple}! ${wedding.hashtag ?? ""}`.trim();
+  const text = `You're invited to ${wedding.celebration.name}, honoring ${couple}! ${wedding.hashtag ?? ""}`.trim();
   const links = useMemo(() => {
     if (!url) return [];
     const u = encodeURIComponent(url), t = encodeURIComponent(text), ut = encodeURIComponent(`${text} ${url}`);
@@ -92,7 +92,7 @@ export default function SnapShare() {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
-  const nativeShare = () => navigator.share({ title: `${couple} — Wedding`, text, url }).catch(() => {});
+  const nativeShare = () => navigator.share({ title: `${wedding.celebration.name} — ${couple}`, text, url }).catch(() => {});
   const saveQr = (value = url, kind = "invitation") => {
     const a = document.createElement("a");
     a.href = qrPng(value);

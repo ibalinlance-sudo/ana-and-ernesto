@@ -66,7 +66,8 @@ export default function SaveTheDate() {
       <div className="sd-card reveal">
         <div className="sd-paper">
           <p className="sd-title">Save the Date</p>
-          <p className="sd-sub">for the wedding of {wedding.groom} &amp; {wedding.bride}</p>
+          <p className="sd-sub">{wedding.celebration.name}</p>
+          {wedding.celebration.saveTheDate && <p className="sd-intro">{wedding.celebration.saveTheDate}</p>}
 
           <div className="sd-date" aria-label={`${weekdayOf(wedding)}, ${MONTHS[month]} ${day}, ${year}`}>
             <span className="sd-month">{MONTHS[month]}</span>
@@ -94,6 +95,8 @@ export default function SaveTheDate() {
               );
             })}
           </div>
+
+          <p className="sd-venue"><strong>{wedding.ceremony.name}</strong>{wedding.ceremony.address}</p>
 
           <div className="sd-actions">
             <a className="sd-btn" href={googleCalendarUrl(wedding)} target="_blank" rel="noopener noreferrer"><IconCalendar /> Google</a>

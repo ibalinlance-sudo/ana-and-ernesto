@@ -124,7 +124,7 @@ export default function Venues() {
       <SectionDeco spots={["tl", "br", "mr", "ml"]} />
       <div className="container">
         <header className="sec-head reveal">
-          <p className="eyebrow">The Wedding Day</p>
+          <p className="eyebrow">The Golden Celebration</p>
           <h2 className="title">{only ? ceremony.label : <>Ceremony &amp; Reception</>}</h2>
           <div className="rule" />
         </header>

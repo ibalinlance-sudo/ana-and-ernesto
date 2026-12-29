@@ -58,8 +58,8 @@ export default function DressCode() {
         <div className="bg-photo"><Photo name="dresscode" alt="" /></div>
         <div className="shade" />
         <div className="inner reveal">
-          <p className="eyebrow">Dress Code</p>
-          <h2 className="title">What to <em>Wear</em></h2>
+          <p className="eyebrow">What to Wear</p>
+          <h2 className="title">Dress <em>Code</em></h2>
           <div className="rule" />
           {dc.subtitle && <p className="dress-sub">{dc.subtitle}</p>}
         </div>
@@ -73,6 +73,7 @@ export default function DressCode() {
         )}
         <div className="narrow">
           {dc.kind && <p className="dress-kind reveal">{dc.kind}</p>}
+          {dc.intro && <DressNote text={dc.intro} />}
           {showMotif && (
             <div className="motif reveal d1">
               {wedding.motif.map((c, i) => (
@@ -83,7 +84,7 @@ export default function DressCode() {
               ))}
             </div>
           )}
-          {dc.intro && <DressNote text={dc.intro} />}
+          {dc.closing && <p className="dress-closing reveal d2">{dc.closing}</p>}
           {groups.length > 0 && dc.layout === "cards" && (
             // "cards": every look shown at once, side by side (stacked on phones) — for a short list such as Gentlemen / Ladies
             <div className="looks">

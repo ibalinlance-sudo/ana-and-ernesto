@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useWedding, useHiddenSections } from "./WeddingProvider";
 import CoupleName from "./CoupleName";
-import { weddingDate, weekdayOf } from "@/lib/date";
+import Ornament from "./Ornament";
+import { weddingDate, weddingParts, weekdayOf } from "@/lib/date";
 import { defaultWedding, type PhotoSlot } from "@/lib/wedding";
 
 const SLIDE_MS = 6500;
@@ -85,6 +86,9 @@ export default function Hero() {
   const rsvpOn = !useHiddenSections().includes("rsvp");
   // a custom link can leave out some of these details
   const show = (k: string) => !wedding.page?.off?.includes(`hero/${k}`);
+  const c = wedding.celebration;
+  const { year, month: m0, day } = weddingParts(wedding);
+  const month = new Date(Date.UTC(year, m0, 1)).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
   const units = Object.entries(t?.units ?? { Days: 0, Hours: 0, Minutes: 0, Seconds: 0 });
 
   return (
@@ -98,32 +102,56 @@ export default function Hero() {
           </picture>
         ))}
       </div>
-      <div className="shade" />
+      <span className="hero-frame" aria-hidden />
 
-      {/* the bottom watercolour sprays of the envelope scene, so the hero follows on from it */}
+      {/* the couple's gold and ivory flowers in the four corners, like the printed invitation */}
       <div className="hero-flora" aria-hidden>
-        {(["bottom-left", "bottom-right"] as const).map((f) => (
+        {(["top-left", "top-right", "bottom-left", "bottom-right"] as const).map((f) => (
           <img key={f} className={`hflora hflora-${f}`} src={`/decoration/${f}.webp`} alt="" decoding="async" />
         ))}
       </div>
 
       <div className="hero-inner">
-        <p className="hero-eyebrow">We&rsquo;re getting married!</p>
-        <h1><CoupleName /></h1>
+        <p className="hero-cordially">{c.cordially}</p>
+        <h1 className="hero-title"><span className="hero-eyebrow">{c.heading}</span><span className="hero-script">{c.title}</span></h1>
+        <Ornament />
+        <p className="hero-honoring">{c.honoring}</p>
+        <p className="hero-names"><CoupleName /></p>
 
-        {show("date") && <p className="hero-date">{weekdayOf(wedding)}, {wedding.dateLabel}</p>}
-        {(show("time") || show("venue")) && (
-          <p className="hero-meta">
-            {show("time") && <span className="hm-time">{wedding.page?.only && `${wedding.ceremony.label} · `}{wedding.ceremony.time}</span>}
-            {show("time") && show("venue") && <span className="hm-dot">·</span>}
-            {show("venue") && <span className="hm-venue">{wedding.ceremony.name}</span>}
-          </p>
-        )}
+        <div className="hero-miles">
+          <Laurel />
+          {c.milestones.map((m) => (
+            <div key={m.number} className="hero-mile">
+              <span className="hero-whose">{m.whose}</span>
+              <span className="hero-num">{m.number}<sup>th</sup></span>
+              <span className="hero-what">{m.label}</span>
+            </div>
+          ))}
+          <Laurel flip />
+        </div>
+        <p className="hero-msg">{c.message}</p>
+        <Ornament />
+
+        {/* the date as it is engraved on a printed invitation: weekday | day | time under the month, then the venue */}
+        <div className="hero-facts">
+          {show("date") ? (
+            <div className="hd">
+              <p className="hd-month">{month}</p>
+              <p className={`hd-row ${show("time") ? "" : "is-single"}`}>
+                <span className="hd-side">{weekdayOf(wedding)}</span>
+                <span className="hd-day">{day}</span>
+                {show("time") && <span className="hd-side">{wedding.ceremony.time}</span>}
+              </p>
+              <p className="hd-year">{year}</p>
+            </div>
+          ) : show("time") && <p className="hd-month">{wedding.ceremony.time}</p>}
+          {show("venue") && <p className="hd-venue"><span>{wedding.ceremony.name}</span><small>{wedding.ceremony.address}</small></p>}
+        </div>
 
         {!show("countdown") ? null : t?.done ? (
-          <p className="hero-today">Today, we say &ldquo;I do&rdquo;</p>
+          <p className="hero-today">Today, we celebrate!</p>
         ) : (
-          <div className="countdown" role="timer" aria-label="Countdown to the wedding">
+          <div className="countdown" role="timer" aria-label="Countdown to the celebration">
             {units.map(([label, n]) => (
               <div key={label} className="unit">
                 <div className="num" suppressHydrationWarning>{t ? String(n).padStart(2, "0") : "--"}</div>
@@ -139,12 +167,21 @@ export default function Hero() {
           </div>
         )}
       </div>
-
-      {slides.length > 1 && (
-        <div className="hero-dots" aria-hidden>
-          {slides.map((_, i) => <i key={i} className={i === slide ? "on" : ""} />)}
-        </div>
-      )}
     </section>
+  );
+}
+
+/** A sprig of gold laurel beside the two milestones. */
+function Laurel({ flip }: { flip?: boolean }) {
+  return (
+    <svg className={`hero-laurel ${flip ? "is-flip" : ""}`} viewBox="0 0 40 100" aria-hidden>
+      <path d="M36 97 C 14 78, 8 44, 26 6" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      {[[29, 90, -62], [20, 77, -48], [15.5, 62, -34], [14.5, 46, -20], [17.5, 30, -6], [23, 15, 8]].map(([x, y, r]) => (
+        <g key={y} transform={`translate(${x} ${y})`} fill="currentColor">
+          <path transform={`rotate(${r})`} d="M0 0 C -5 -5, -5 -11, 0 -16 C 5 -11, 5 -5, 0 0 Z" />
+          <path transform={`rotate(${r + 82})`} d="M0 0 C -4 -4, -4 -9, 0 -13 C 4 -9, 4 -4, 0 0 Z" opacity=".7" />
+        </g>
+      ))}
+    </svg>
   );
 }

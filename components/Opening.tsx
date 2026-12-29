@@ -115,7 +115,7 @@ export default function Opening() {
   const open = () => {
     if (stage !== "closed") return;
     window.scrollTo({ top: 0 });
-    startMusic();
+    startMusic().catch(() => {});
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setStage("rising");
       later(400, "ready");
@@ -141,19 +141,26 @@ export default function Opening() {
     later(calm ? 900 : 3800, "open");
   };
 
-  // The envelope tap starts the song (browsers only allow sound after a tap). If that is blocked,
-  // the next tap or key press anywhere starts it. It then loops for as long as the page is open.
   const userPaused = useRef(false);
   const startMusic = () => {
     const a = audio.current;
-    if (!a || userPaused.current) return;
+    if (!a || userPaused.current || !a.paused) return Promise.resolve();
     a.volume = 0.7;
-    a.play().then(() => setPlaying(true)).catch(() => {
-      const retry = () => { if (!userPaused.current) a.play().then(() => setPlaying(true)).catch(() => {}); };
-      window.addEventListener("pointerdown", retry, { once: true });
-      window.addEventListener("keydown", retry, { once: true });
-    });
+    return a.play().then(() => setPlaying(true));
   };
+
+  // The song starts as the page loads. Most browsers (and Messenger's) refuse sound before the guest touches the page:
+  // then their first tap or key press anywhere starts it. It loops for as long as the page is open.
+  useEffect(() => {
+    if (!wedding.music || window.self !== window.top) return; // not inside the dashboard's preview
+    const events = ["pointerup", "touchend", "click", "keydown"] as const; // the ones browsers count as a touch by the guest
+    const off = () => events.forEach((e) => window.removeEventListener(e, go, true));
+    const go = () => { startMusic().then(off, () => {}); };
+    events.forEach((e) => window.addEventListener(e, go, true));
+    go();
+    return off;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wedding.music]);
 
 
   return (
@@ -184,7 +191,7 @@ export default function Opening() {
           </div>
         </div>
         <div className="menu-panel">
-          <p className="menu-eyebrow">The Wedding of {wedding.groom} &amp; {wedding.bride}</p>
+          <p className="menu-eyebrow">Honoring {wedding.groom} &amp; {wedding.bride}</p>
           <ol>
             {sections.map(([label, id], i) => (
               <li key={id} style={{ transitionDelay: menu ? `${0.15 + i * 0.05}s` : "0s" }}>
@@ -206,7 +213,7 @@ export default function Opening() {
       {wedding.music && (
         <>
           {/* no on-screen control: the song plays and loops in the background */}
-          <audio ref={audio} src={wedding.music} loop preload="metadata" playsInline onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
+          <audio ref={audio} src={wedding.music} loop preload="auto" playsInline onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
         </>
       )}
     </>

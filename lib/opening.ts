@@ -2,13 +2,13 @@
 // is drawn from the palette built here; light and dark tones are derived from the chosen colours.
 
 export const OPENING_COLORS: { key: string; label: string; hint: string; def: string }[] = [
-  { key: "envelope", label: "Envelope", hint: "The paper of the envelope and its flap", def: "#7c8434" },
+  { key: "envelope", label: "Envelope", hint: "The paper of the envelope and its flap", def: "#d8b997" },
   { key: "print", label: "Outside pattern", hint: "Follows the envelope color until you pick one", def: "" },
-  { key: "stripe2", label: "Inside background", hint: "Paper behind the inside pattern", def: "#fdf3e6" },
-  { key: "stripe1", label: "Inside pattern", hint: "Stripes, dots and checks", def: "#f2c4cb" },
-  { key: "petal", label: "Inside flowers", hint: "Petals, leaves and hearts", def: "#ec8195" },
-  { key: "ink", label: "Inside outlines", hint: "Fine line drawing", def: "#565713" },
-  { key: "seal", label: "Wax seal", hint: "The seal that cracks open", def: "#7a1a35" },
+  { key: "stripe2", label: "Inside background", hint: "Paper behind the inside pattern", def: "#fbf4e9" },
+  { key: "stripe1", label: "Inside pattern", hint: "Stripes, dots and checks", def: "#e6c98f" },
+  { key: "petal", label: "Inside flowers", hint: "Petals, leaves and hearts", def: "#d9b36a" },
+  { key: "ink", label: "Inside outlines", hint: "Fine line drawing", def: "#7c5430" },
+  { key: "seal", label: "Wax seal", hint: "The seal that cracks open", def: "#a9772a" },
 ];
 
 /** What is printed on the envelope: a drawn pattern ("pattern:dots", see components/EnvelopePatterns.tsx), a picture's
@@ -21,7 +21,7 @@ export type EnvFill = {
   strength: number; // %, how strongly it shows over the envelope paper (outside only)
 };
 export type EnvPicture = { src: string; ratio: number };
-export const LINER_DEFAULT = "/images/details/envelope-liner.webp";
+export const LINER_DEFAULT = "/images/details/envelope-liner.webp"; // cream & gold lilies and roses, a seamless repeat
 export const FILL_LIMITS = { size: [40, 250], strength: [10, 100] } as const;
 
 const clamp = (v: unknown, [lo, hi]: readonly [number, number], def: number) => {
@@ -41,13 +41,12 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 // Bouquets included with the site (public/decoration). Tall ones hang down the envelope's side automatically.
 export const BOUQUETS: [src: string, name: string, tall: boolean][] = [
-  ["/decoration/envelope-flower.webp", "Hibiscus, heliconia & palm leaves", false],
-  ["/decoration/bottom-left.webp", "Pink leaves & blossom sprigs (left)", false],
-  ["/decoration/bottom-right.webp", "Hibiscus & blossoms (right)", false],
+  ["/decoration/bottom-left.webp", "Gold lilies & roses (left)", false],
+  ["/decoration/bottom-right.webp", "Gold lilies & roses (right)", false],
 ];
 /** The envelope's bouquet. Bouquets of the earlier template (no longer in public/decoration) that a dashboard save may still
  *  hold mean "the default" now, so the envelope never shows a missing picture. */
-const RETIRED = new Set(["/decoration/envelope-deco.webp", "/decoration/bottom-left-deco.webp", "/decoration/left-corner.webp", "/decoration/peony-corner.webp", "/decoration/orchid-calla.webp", "/decoration/peony-bouquet.webp", "/decoration/bottomleft.webp", "/decoration/rose-corner.webp", "/decoration/corner-deco.webp"]);
+const RETIRED = new Set(["/decoration/envelope-flower.webp", "/decoration/envelope-deco.webp", "/decoration/bottom-left-deco.webp", "/decoration/left-corner.webp", "/decoration/peony-corner.webp", "/decoration/orchid-calla.webp", "/decoration/peony-bouquet.webp", "/decoration/bottomleft.webp", "/decoration/rose-corner.webp", "/decoration/corner-deco.webp"]);
 export const bouquetSrc = (v: string | undefined, def: string) => (v && RETIRED.has(v) ? def : v ?? def);
 
 // Corner decorations framing the opening scene.
@@ -57,10 +56,10 @@ export type Corner = (typeof CORNERS)[number][0];
 export type CornerArt = { src: string; from: Corner; mirror: boolean };
 export type CornerPicture = { src: string; from: Corner };
 export const CORNER_ART: [src: string, name: string, from: Corner][] = [
-  ["/decoration/top-left.webp", "Hibiscus", "top-left"],
-  ["/decoration/top-right.webp", "Palm leaves", "top-right"],
-  ["/decoration/bottom-left.webp", "Pink leaves", "bottom-left"],
-  ["/decoration/bottom-right.webp", "Blossoms", "bottom-right"],
+  ["/decoration/top-left.webp", "Ivory roses", "top-left"],
+  ["/decoration/top-right.webp", "Ivory lily", "top-right"],
+  ["/decoration/bottom-left.webp", "Lily & roses", "bottom-left"],
+  ["/decoration/bottom-right.webp", "Lily & hydrangea", "bottom-right"],
 ];
 export const FLORA_SIZE = [50, 150] as const;
 

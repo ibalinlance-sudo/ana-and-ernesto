@@ -36,7 +36,7 @@ export default function Gallery() {
       <div className="container">
         <header className="sec-head reveal">
           <p className="eyebrow">Moments</p>
-          <h2 className="title">Our <em>Story</em> in Frames</h2>
+          <h2 className="title">A Lifetime <em>of Love</em></h2>
           <div className="rule" />
         </header>
         {wedding.hashtag && (

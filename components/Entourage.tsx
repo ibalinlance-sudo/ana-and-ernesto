@@ -5,6 +5,7 @@
 import { siteEntourage, customGroups, type Group as GroupKey } from "@/lib/entourage";
 import { useWedding } from "./WeddingProvider";
 import Photo from "./Photo";
+import Ornament from "./Ornament";
 
 type Col = { title?: string; names: string[] };
 
@@ -71,6 +72,25 @@ function Trio({ cols }: { cols: Col[] }) {
   );
 }
 
+/** The celebration's own groups (Seven Rhythms, Seven Feasts, Seven Gifts): together in one framed card.
+    "Seven Rhythms of Celebration" is set in two lines: capitals, then "of Celebration" in script. */
+function Circles({ cols }: { cols: Col[] }) {
+  return (
+    <div className="ent-circles">
+      {cols.map((c, i) => {
+        const [, head, tail] = c.title?.match(/^(.+?)\s+(of\s.+)$/i) ?? [undefined, c.title, undefined];
+        return (
+        <article key={c.title} className={`ent-circle ent-row reveal d${Math.min(i + 1, 3)}`}>
+          <h3 className="ent-role">{head}{tail && <> <span>{tail}</span></>}</h3>
+          <Ornament />
+          <Names names={c.names} />
+        </article>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Singers, musicians, coordinators…: each name with its part underneath. */
 function Crew({ title, people }: { title: string; people: { name: string; part?: string }[] }) {
   if (!people.length) return null;
@@ -133,7 +153,7 @@ export default function Entourage() {
       <div className="section entourage">
         <div className="container ent-wrap">
           <header className="ent-head reveal">
-            <h2 className="ent-heading">The Entourage</h2>
+            <h2 className="ent-heading">{wedding.entourageTitle || "Our Circle of Love"}</h2>
             {wedding.entourageFamilies && <p className="ent-families">{wedding.entourageFamilies}</p>}
           </header>
 
@@ -150,7 +170,7 @@ export default function Entourage() {
           <Pair left={{ title: "Groomsmen", names: names("groomSquad") }} right={{ title: "Bridesmaids", names: names("brideSquad") }} />
           {chunks(bearers.filter((b) => b.names.length), 3).map((row, i) => <Trio key={`b${i}`} cols={row} />)}
           {g.flowerGirls.length > 0 && <Single col={{ title: "Flower Girls", names: names("flowerGirls") }} />}
-          {chunks(extra, 3).map((row, i) => <Trio key={`x${i}`} cols={row} />)}
+          {extra.length > 0 && <Circles cols={extra} />}
           {crew.map((c) => <Crew key={c.title} title={c.title} people={c.people} />)}
         </div>
       </div>

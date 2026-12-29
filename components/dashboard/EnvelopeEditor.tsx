@@ -123,7 +123,7 @@ function PatternPicker({ side, o, set, connected, show }: Props & { side: Side }
           </div>
         ))}
         <Tile name="Plain" on={!fill.src} onClick={() => change({ src: "" })}><span className="op-plain" style={{ background: pal.env }} /></Tile>
-        <Tile name="Hibiscus" on={fill.src === LINER_DEFAULT} onClick={() => change({ src: LINER_DEFAULT, ratio: 1.5, mode: "cover", size: 100 })}><img src={LINER_DEFAULT} alt="" loading="lazy" /></Tile>
+        <Tile name="Lilies & roses" on={fill.src === LINER_DEFAULT} onClick={() => change({ src: LINER_DEFAULT, ratio: 1, mode: "tile", size: 210 })}><img src={LINER_DEFAULT} alt="" loading="lazy" /></Tile>
         {PATTERNS.map((x) => (
           <Tile key={x.id} name={x.name} on={fill.src === patternSrc(x.id)} onClick={() => change({ src: patternSrc(x.id), size: drawnPattern(fill.src) ? fill.size : 100 })}>
             <Swatch src={patternSrc(x.id)} c={c} paper={side === "liner" ? pal.stripe2 : pal.env} />

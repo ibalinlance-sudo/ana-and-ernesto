@@ -41,11 +41,11 @@ export default function Rsvp() {
         <Monogram />
         <p className="rsvp-script">Will you join us?</p>
         <h2 className="rsvp-title">RSVP</h2>
-        <div className="rsvp-deadline">
+        {deadline && <div className="rsvp-deadline">
           <span>Kindly reply by</span>
           <strong>{deadline}</strong>
           {daysLeft !== null && daysLeft >= 0 && <small>{daysLeft === 0 ? "Today is the last day" : `${daysLeft} day${daysLeft === 1 ? "" : "s"} left to respond`}</small>}
-        </div>
+        </div>}
         <p className="rsvp-text">{message}</p>
         <button className="rsvp-btn" onClick={() => setOpen(true)}>
           <span>Respond Now</span> <IconArrow />
@@ -248,7 +248,7 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
             <header className="rm-head">
               <Monogram />
               <h3 id="rm-title" className="rm-title">Will you join us?</h3>
-              <p className="rm-eyebrow">Kindly reply by {deadline}</p>
+              {deadline && <p className="rm-eyebrow">Kindly reply by {deadline}</p>}
               {search ? (
                 <ol className="rm-steps" aria-label="Steps">
                   {["Find your name", "Your answer", "Details"].map((t, i) => (

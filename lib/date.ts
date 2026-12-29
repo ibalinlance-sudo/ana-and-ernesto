@@ -16,18 +16,17 @@ const utcStamp = (d: Date) =>
   `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
 
 function eventRange(w: Wedding) {
-  const start = new Date(weddingDate(w).getTime() - 30 * 60 * 1000); // call time: 30 min before ceremony
+  const start = weddingDate(w);
   // a link for one part of the day ends with that part
   const own = w.page?.only ? Date.parse(w.endISO) : NaN;
-  const end = own > start.getTime() ? new Date(own) : new Date(weddingDate(w).getTime() + (w.page?.only ? 3 : 8) * 60 * 60 * 1000);
+  const end = own > start.getTime() ? new Date(own) : new Date(weddingDate(w).getTime() + (w.page?.only ? 3 : 5) * 60 * 60 * 1000);
   return { start, end };
 }
 
-const eventTitle = (w: Wedding) => `${w.groom} & ${w.bride}'s Wedding`;
+const eventTitle = (w: Wedding) => `${w.celebration.name} · ${w.groom} & ${w.bride}`;
 const eventDetails = (w: Wedding) => w.page?.only
   ? `${w.ceremony.label}: ${w.ceremony.name}${w.ceremony.address ? `, ${w.ceremony.address}` : ""} (${w.ceremony.time})`
-  :
-  `Ceremony: ${w.ceremony.name}, ${w.ceremony.address} (${w.ceremony.time})\nReception: ${w.reception.name}${w.reception.address ? ", " + w.reception.address : ""} (${w.reception.time})`;
+  : `${w.celebration.tagline}\nCeremony & Reception: ${w.ceremony.name}, ${w.ceremony.address} (${w.ceremony.time})`;
 
 export function googleCalendarUrl(w: Wedding) {
   const { start, end } = eventRange(w);
@@ -79,11 +78,11 @@ export function buildIcs(w: Wedding) {
   return [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//wedding//invite//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:${utcStamp(start)}-wedding@invite`, `DTSTAMP:${utcStamp(new Date())}`,
+    `UID:${utcStamp(start)}-celebration@invite`, `DTSTAMP:${utcStamp(new Date())}`,
     `DTSTART:${utcStamp(start)}`, `DTEND:${utcStamp(end)}`,
     `SUMMARY:${esc(eventTitle(w))}`, `DESCRIPTION:${esc(eventDetails(w))}`,
     `LOCATION:${esc(`${w.ceremony.name}, ${w.ceremony.address}`)}`,
-    "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:Wedding tomorrow", "END:VALARM",
+    "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:Celebration tomorrow", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR",
   ].map(fold).join("\r\n") + "\r\n";
 }
@@ -94,7 +93,7 @@ export const icsUrl = (w: Wedding) => `/api/calendar${linkParam(w)}`;
 // Desktop: save the file straight from the page (opens in Calendar / Outlook from the downloads).
 export function downloadIcs(w: Wedding) {
   const url = URL.createObjectURL(new Blob([buildIcs(w)], { type: "text/calendar;charset=utf-8" }));
-  const a = Object.assign(document.createElement("a"), { href: url, download: "wedding.ics" });
+  const a = Object.assign(document.createElement("a"), { href: url, download: "celebration.ics" });
   document.body.appendChild(a);
   a.click();
   a.remove();

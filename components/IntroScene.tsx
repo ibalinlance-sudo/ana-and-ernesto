@@ -5,6 +5,7 @@ import { useWedding } from "./WeddingProvider";
 import { weekdayOf } from "@/lib/date";
 import Monogram from "./Monogram";
 import CoupleName from "./CoupleName";
+import Ornament from "./Ornament";
 import SealBurst from "./SealBurst";
 import EnvButterflies from "./EnvButterflies";
 import { defaultWedding } from "@/lib/wedding";
@@ -91,9 +92,17 @@ export default function IntroScene({ stage, onOpen, onView }: { stage: Stage; gu
       setLoaded(true);
     };
     const main = [...sc.querySelectorAll<HTMLImageElement>(".intro-names img, .env-seal img, .env-deco img, .flora img")].map(arrived);
-    Promise.all([...main, document.fonts?.ready.catch(() => {})]).then(show);
-    const limit = setTimeout(show, 4000);
-    return () => { live = false; clearTimeout(limit); };
+    // each corner spray grows in as soon as its picture is here; they stay for the envelope scene
+    sc.querySelectorAll<HTMLImageElement>(".flora img").forEach((img) => { img.decode().then(() => img.parentElement?.classList.add("in"), () => {}); });
+    // the gold flourish draws outwards as things arrive (--load, 0 → 1); it stays long enough to be seen, then completes before the scene appears
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const parts = [...main, Promise.resolve(document.fonts?.ready).catch(() => {}), new Promise<void>((done) => setTimeout(done, calm ? 300 : 2000))];
+    let here = 0, closing: ReturnType<typeof setTimeout> | undefined;
+    parts.forEach((part) => part.then(() => { here++; if (live) sc.style.setProperty("--load", (0.08 + (0.92 * here) / parts.length).toFixed(3)); }));
+    const finish = () => { if (!live) return; sc.style.setProperty("--load", "1"); clearTimeout(closing); closing = setTimeout(show, calm ? 0 : 550); };
+    Promise.all(parts).then(finish);
+    const limit = setTimeout(finish, 3450);
+    return () => { live = false; clearTimeout(limit); clearTimeout(closing); };
   }, []);
 
   const stageNow = useRef(stage);
@@ -180,7 +189,15 @@ export default function IntroScene({ stage, onOpen, onView }: { stage: Stage; gu
   return (
     <div ref={scene} className={`intro stage-${stage} ${loaded ? "" : "is-loading"}`} onPointerMove={onMove}>
       <div className="intro-bg" />
-      <div className={`intro-load ${loaded ? "is-done" : ""}`} role="status" aria-label="Loading the invitation"><Monogram /><i /></div>
+      <div className={`intro-load ${loaded ? "is-done" : ""}`} role="status" aria-label="Loading the invitation">
+        <div className="il-body" aria-hidden>
+          <span className="il-mono"><Monogram full /><Monogram className="il-sheen" /></span>
+          <p className="il-over">{wedding.celebration.heading}</p>
+          <p className="il-title">{wedding.celebration.title}</p>
+          <span className="il-line"><Ornament /><Ornament className="il-drawn" /></span>
+          <p className="il-tag">{wedding.celebration.tagline.split("•").map((t) => <span key={t}>{t.trim()}</span>)}</p>
+        </div>
+      </div>
 
       {/* photo collage on the "table" */}
       <div className="collage" aria-hidden>
@@ -196,6 +213,9 @@ export default function IntroScene({ stage, onOpen, onView }: { stage: Stage; gu
       <div className="intro-shade" />
       <div className="intro-linen" />
       <div className="intro-leak" />
+
+      {/* the loading screen's double gold border, under the sprays so the flowers rest on it */}
+      <span className={`il-frame ${loaded ? "is-done" : ""}`} aria-hidden />
 
       {/* sprays framing the scene, like the printed invitation (dashboard → Opening → Decor) */}
       <div className="intro-flora" aria-hidden style={{ ["--fk" as string]: floraScale(o.cornerSize) }}>

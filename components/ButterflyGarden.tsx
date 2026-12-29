@@ -13,7 +13,7 @@ import type { FreeButterfly } from "./EnvButterflies";
 // Positions are kept in page coordinates, so a resting butterfly stays on the page as you scroll.
 // Scrolling stirs them but leaves them where they are: a resting one gives a startled flutter and a little hop and stays put,
 // one in the air jinks and flutters faster — none follow you down the page; you scroll past them.
-// Small and gentle (Pipo & Fendi): each butterfly has a home section. The hero keeps up to five; the garden sections
+// Small and gentle: each butterfly has a home section. The hero keeps up to five; the garden sections
 // (VISITS: a chosen few) each invite five the first time they come into view, and those stay in that section — they fly and
 // land there, and you scroll away from them. With the site full, a newcomer takes the place of one that is off screen.
 // Off for reduced motion.

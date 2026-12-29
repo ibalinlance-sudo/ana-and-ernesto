@@ -1,6 +1,6 @@
 // Builds every image the site uses from the client's originals. Run: pnpm images
 //  • photos: public/images/portrait (mobile) + public/images/landscape (desktop) → small WebP files in public/images
-//  • brand: monogram, couple-name lettering, wax seal, corner flowers, envelope liner/bouquet, arches background
+//  • brand: gold monogram and couple-name lettering, wax seal, corner flowers, ivory paper background, link preview
 //  • icons: favicon.ico, app/icon.png, app/apple-icon.png, public/icon-192.png / icon-512.png (from the monogram)
 // Edit MAP and THUMBS to change which photo goes where.
 import sharp from 'sharp';
@@ -21,24 +21,21 @@ const D = (n) => find('public/images/landscape', n);
 const log = (f) => console.log(f, Math.round(fs.statSync(f).size / 1024) + 'K');
 
 // name -> { m: mobile (portrait) source, d: desktop (landscape) source }
-// Page order: hero → save the date → (film, playlist, story) → venues → stay → explore → dress code → entourage →
-// gallery → snap & share (collage c1–c6) → invitation → rsvp → wishes (gallery) → faqs → thanks.
-// A photo never repeats within a section or in the section right after it. Same-moment pairs:
-// P1/L5, P3/L7, P4/L9, P8/L8, P9/L2, P2/L1, P5·P6/L6; L3, L4 (barong & filipiniana), P7, P10 stand alone.
+// Couple together: L1 L2 L3 L5 L7 L11 L14 L15 · P11 P15 P16 P25 P26. Ana: L4 L6 L8 L13 L16 · P1 P3–P5 P7 P9 P12–P14 P17 P19–P21 P27.
+// Ernesto: L9 L10 L12 · P2 P6 P8 P10 P18 P22–P24.
 const MAP = {
-  hero:      { m: M(4), d: D(9) },   // the embrace (slides: lib/wedding.ts heroSlides)
-  savedate:  { m: M(3), d: D(7) },   // piggyback laugh
-  ceremony:  { d: D(2) },            // white arch / colonnade
-  reception: { d: D(8) },            // twirl on the lawn
-  dresscode: { m: M(10), d: D(4) },  // dressed up; barong & filipiniana
-  entourage: { m: M(7), d: D(5) },
-  rsvp:      { m: M(6), d: D(7) },
-  thanks:    { m: M(1), d: D(5) },
-  card:      { d: D(3) },            // opening card
-  // gallery (none of these are in entourage, the section before, or in collage c1–c6 shown by Snap & Share after it)
-  g1: { m: M(1) }, g2: { d: D(9) }, g3: { m: M(9) }, g4: { d: D(3) },
-  g5: { m: M(3) }, g6: { d: D(6) }, g7: { m: M(8) }, g8: { d: D(1) },
-  g9: { m: M(4) }, g10: { d: D(2) }, g11: { m: M(2) }, g12: { d: D(4) },
+  hero:      { m: M(16), d: D(1) },
+  savedate:  { m: M(11), d: D(3) },
+  ceremony:  { d: D(7) },
+  reception: { d: D(2) },
+  dresscode: { m: M(25), d: D(5) },
+  entourage: { m: M(26), d: D(15) },
+  rsvp:      { m: M(15), d: D(2) },
+  thanks:    { m: M(26), d: D(11) },
+  card:      { d: D(1) },
+  g1: { m: M(26) }, g2: { d: D(3) }, g3: { m: M(13) }, g4: { d: D(5) },
+  g5: { m: M(10) }, g6: { d: D(15) }, g7: { m: M(21) }, g8: { d: D(1) },
+  g9: { m: M(22) }, g10: { d: D(12) }, g11: { m: M(20) }, g12: { d: D(14) },
 };
 
 const out = 'public/images';
@@ -53,9 +50,8 @@ for (const [name, src] of Object.entries(MAP)) {
   }
 }
 
-// Small prints for the opening-screen collage (c1..c12). c1–c6 also show in Snap & Share (after the gallery), so
-// they stay out of the gallery; none repeat the opening card (L4) or envelope photos (P1, P6, P9).
-const THUMBS = [M(5), D(13), M(7), D(5), M(10), D(8), M(3), D(3), D(6), D(2), M(4), D(1)];
+// Small prints for the opening-screen collage (c1..c12); 1, 3, 5, 7, 8, 10 and 12 are upright polaroids
+const THUMBS = [M(17), D(3), M(10), D(1), M(15), D(5), M(21), M(8), D(15), M(5), D(7), M(26)];
 for (const [i, file] of THUMBS.entries()) {
   const dest = path.join(out, `c${i + 1}.webp`);
   await sharp(file).rotate().resize({ width: 520, withoutEnlargement: true }).webp({ quality: 70 }).toFile(dest);
@@ -65,41 +61,57 @@ for (const [i, file] of THUMBS.entries()) {
 // ───────── brand artwork ─────────
 const dec = 'public/decoration', mono = 'public/monogram';
 const webp = async (src, dest, width, quality = 80, trim = false) => {
-  if (!fs.existsSync(src)) return console.warn(`Skipped ${dest}: source missing (${src})`);
+  if (typeof src === 'string' && !fs.existsSync(src)) return console.warn(`Skipped ${dest}: source missing (${src})`);
   let img = sharp(src);
   if (trim) img = sharp(await img.trim().toBuffer());
   await img.resize({ width, withoutEnlargement: true }).webp({ quality, alphaQuality: 90 }).toFile(dest);
   log(dest);
 };
 
-// corner flowers for light sections
-for (const c of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) await webp(`${dec}/${c}.png`, `${dec}/${c}.webp`, 600, 82, true);
-// envelope bouquet (bottom-left corner of the envelope), envelope liner, classical arches background
-await webp(`${dec}/envelope.png`, `${dec}/envelope-deco.webp`, 900, 82, true);
-fs.mkdirSync('public/images/details', { recursive: true });
-await webp(`${dec}/Vintage Watercolor Rose Botanical Pattern.png`, 'public/images/details/envelope-liner.webp', 1000, 78);
-// aged parchment behind the light sections
-await webp('public/images/details/background.png', 'public/images/details/background.webp', 1200, 78);
-
-// wax seal, couple name (brown lettering + a white copy for dark photos), monogram mask.
-// Sources may be gone once the WebPs are made: the existing WebP/PNG outputs are then kept as they are.
-const coupleName = [`${mono}/couplenamadisplay.png`, `${mono}/coupleName.png`, `${mono}/couplename.png`].find((f) => fs.existsSync(f));
-await webp(`${mono}/seal.png`, `${mono}/seal.webp`, 560, 85, true);
-if (coupleName) {
-  await webp(coupleName, `${mono}/couple-name.webp`, 1400, 88, true);
-  const trimmed = await sharp(coupleName).trim().resize({ width: 1400 }).toBuffer();
-  const alpha = await sharp(trimmed).extractChannel(3).toBuffer();
-  const { width, height } = await sharp(trimmed).metadata();
-  await sharp({ create: { width, height, channels: 3, background: '#ffffff' } }).joinChannel(alpha)
-    .webp({ quality: 88, alphaQuality: 90 }).toFile(`${mono}/couple-name-light.webp`);
-  log(`${mono}/couple-name-light.webp`);
+// The flower cut-outs carry a faint leftover haze where their background was removed: drop it, or it shows as a pale box.
+const clean = async (src) => {
+  const { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let i = 3; i < data.length; i += 4) data[i] = data[i] < 48 ? 0 : Math.round(((data[i] - 48) / 207) * 255);
+  return sharp(data, { raw: info }).png().toBuffer();
+};
+for (const c of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
+  if (fs.existsSync(`${dec}/${c}.png`)) await webp(await clean(`${dec}/${c}.png`), `${dec}/${c}.webp`, 760, 82, true);
 }
-let monoTrim;
-if (fs.existsSync(`${mono}/monogram.png`)) {
-  monoTrim = await sharp(`${mono}/monogram.png`).trim().toBuffer();
-  await sharp(monoTrim).resize({ width: 640 }).png({ compressionLevel: 9 }).toFile(`${mono}/monogram-web.png`);
-  log(`${mono}/monogram-web.png`);
-} else monoTrim = await sharp(`${mono}/monogram-web.png`).trim().toBuffer();
+
+// ivory paper with soft champagne light, behind the light sections
+fs.mkdirSync('public/images/details', { recursive: true });
+const glow = (x, y, r, color, o) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" fill-opacity="${o}"/>`;
+const paper = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1800"><defs><filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="110"/></filter></defs>
+<rect width="1200" height="1800" fill="#fbf4e9"/><g filter="url(#b)">${glow(120, 160, 300, '#ecd3ae', 0.5)}${glow(1090, 420, 280, '#f3dfb4', 0.5)}${glow(600, 860, 420, '#fffdf8', 0.9)}${glow(80, 1240, 260, '#efdcc0', 0.5)}${glow(1080, 1620, 340, '#ead0a8', 0.5)}</g></svg>`;
+await sharp(Buffer.from(paper)).webp({ quality: 82 }).toFile('public/images/details/background.webp');
+log('public/images/details/background.webp');
+
+// the pattern inside the envelope
+const wallpaper = 'public/images/details/Elegant Cream and Gold Floral Wallpaper.png';
+if (fs.existsSync(wallpaper)) await webp(wallpaper, 'public/images/details/envelope-liner.webp', 800, 82);
+
+// The couple's lettering and monogram are supplied in black: painted antique gold (and ivory, for dark photos) through their own alpha.
+const paint = async (src, dest, width, stops, format) => {
+  if (!fs.existsSync(src)) return console.warn(`Skipped ${dest}: source missing (${src})`);
+  const art = await sharp(await sharp(src).trim().toBuffer()).resize({ width, withoutEnlargement: true }).ensureAlpha().png().toBuffer();
+  const { width: w, height: h } = await sharp(art).metadata();
+  const fill = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><linearGradient id="g" x1="0" y1="0" x2="1" y2=".35">${stops.map((c, i) => `<stop offset="${i / (stops.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient><rect width="100%" height="100%" fill="url(#g)"/></svg>`;
+  const img = sharp(Buffer.from(fill)).composite([{ input: art, blend: 'dest-in' }]);
+  await (format === 'png' ? img.png({ compressionLevel: 9 }) : img.webp({ quality: 90, alphaQuality: 95 })).toFile(dest);
+  log(dest);
+};
+const GOLD = ['#8a5f1c', '#b07d2b', '#8f6420', '#b88632', '#8a5f1c'], IVORY = ['#fffaf0', '#f6e3bb', '#fffaf0'];
+await paint(`${mono}/couples name.png`, `${mono}/couple-name.webp`, 1400, GOLD);
+await paint(`${mono}/couples name.png`, `${mono}/couple-name-light.webp`, 1400, IVORY);
+await paint(`${mono}/monogram.png`, `${mono}/monogram-web.png`, 640, GOLD, 'png');
+await webp(`${mono}/seal.png`, `${mono}/seal.webp`, 560, 88, true);
+const monoTrim = await sharp(`${mono}/monogram-web.png`).toBuffer();
+
+// link preview at the size Messenger, Viber and WhatsApp ask for (the PNG is over WhatsApp's limit)
+if (fs.existsSync('public/og/LinkPreview.png')) {
+  await sharp('public/og/LinkPreview.png').resize(1200, 630, { fit: 'cover' }).jpeg({ quality: 86, mozjpeg: true }).toFile('public/og/ana-ernesto-preview.jpg');
+  log('public/og/ana-ernesto-preview.jpg');
+}
 
 // ───────── icons: brown monogram on parchment ─────────
 const BLUSH = '#f4ebdb';

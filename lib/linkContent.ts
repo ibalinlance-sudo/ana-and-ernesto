@@ -110,7 +110,7 @@ export function applyLink<T extends Wedding>(site: T, link: PageLink): T {
     if (only === "ceremony") w.endISO = starts ? site.dateISO.replace(/T\d{2}:\d{2}/, `T${starts}`) : "";
     o.cardNote = "";
     o.showReception = false;
-    w.meta.description = `${w.groom} & ${w.bride} joyfully invite you to their wedding ${only} on ${weekdayOf(w)}, ${w.dateLabel}${chosen.time ? `, ${chosen.time}` : ""}${chosen.name ? ` at ${chosen.name}` : ""}.`;
+    w.meta.description = `${w.groom} & ${w.bride} joyfully invite you to the ${only} of ${w.celebration.name} on ${weekdayOf(w)}, ${w.dateLabel}${chosen.time ? `, ${chosen.time}` : ""}${chosen.name ? ` at ${chosen.name}` : ""}.`;
   }
   w.page = { slug: link.slug, only, off: (link.off ?? []).filter((k) => /^(envelope|hero)\//.test(k)) };
   return w;
