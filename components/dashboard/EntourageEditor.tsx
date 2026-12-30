@@ -1,7 +1,8 @@
 "use client";
 import type { Invite, InviteStatus, Wedding } from "@/lib/wedding";
-import { BEARER_TYPES, GROUPS, STATUS_LABEL, groupInvites, roleFor, slotOf, statusOf, type Group, type Member } from "@/lib/entourage";
-import { Card, Grid } from "./fields";
+import { BEARER_TYPES, GROUPS, HEADINGS, STATUS_LABEL, groupInvites, headingOf, roleFor, statusOf, type Group, type Member } from "@/lib/entourage";
+import { Card, Grid, Text } from "./fields";
+import { AddCategory, CategoryHead, ownCategories, type Up } from "./CategoryEditor";
 import { Icon } from "./icons";
 
 // same sequence as the Entourage on the website
@@ -29,7 +30,7 @@ export function StatusSelect({ value, onChange }: { value: InviteStatus; onChang
 }
 
 /** The entourage, grouped by role. Every row is a personal invite: edits here change the invite. */
-export default function EntourageEditor({ w, onChange }: { w: Wedding; onChange: (invites: Invite[]) => void }) {
+export default function EntourageEditor({ w, onChange, up }: { w: Wedding; onChange: (invites: Invite[]) => void; up: Up }) {
   const groups = groupInvites(w.invites, w.customRoles);
   const patch = (i: number, p: Partial<Invite>) => onChange(w.invites.map((x, k) => (k === i ? { ...x, ...p } : x)));
 
@@ -56,27 +57,31 @@ export default function EntourageEditor({ w, onChange }: { w: Wedding; onChange:
     onChange(out);
   };
 
-  type List = { key: string; label: string; addLabel: string; members: Member[]; role: string; bearers?: boolean };
+  type List = { key: string; label: string; addLabel: string; members: Member[]; role: string; bearers?: boolean; custom?: number };
   const builtIn = (g: Group): List => {
     const meta = GROUPS.find((x) => x.key === g)!;
-    return { key: g, label: meta.label, addLabel: meta.add, members: groups[g], bearers: g === "bearers",
+    return { key: g, label: headingOf(w, g, meta.label), addLabel: meta.add, members: groups[g], bearers: g === "bearers",
       role: roleFor({ group: g, sub: g === "bearers" ? "Ring Bearer" : undefined }, w) };
   };
-  // roles that are now built in (candle, veil, cord sponsors…) no longer need their own custom list
-  const nowBuiltIn = new Set<string>(["parentsGroom", "parentsBride", "candleSponsors", "veilSponsors", "cordSponsors"]);
-  const custom = (w.customRoles ?? []).filter((c) => (c.label.trim() || c.ask.trim()) && !nowBuiltIn.has(slotOf(c.ask || c.label)?.group ?? ""));
-  const cards: { title: string; lists: List[]; cols?: 2 | 3 }[] = [
-    ...CARDS.map((c) => ({ title: c.title, cols: c.cols, lists: c.groups.map(builtIn) })),
-    ...(custom.length ? [{ title: "Your own roles", lists: custom.map((c) => {
-      const label = c.label.trim() || c.ask.trim();
-      return { key: `custom:${label}`, label, addLabel: `Add to ${label.toLowerCase()}`, members: groups.custom.filter((m) => m.sub === label), role: c.ask.trim() || label };
-    }) }] : []),
-  ];
+  const custom: List[] = ownCategories(w).map(({ role, index }) => {
+    const label = role.label.trim() || role.ask.trim();
+    return { key: `custom:${index}`, label, addLabel: `Add to ${label}`, members: groups.custom.filter((m) => m.sub === label), role: role.ask.trim() || label, custom: index };
+  });
+
+  // the website heading of each built-in category (ninongs and ninangs share one, bearers have one per kind)
+  const headingKeys = (gs: Group[]) => gs.flatMap((g): string[] => g === "ninongs" ? ["sponsors"] : g === "ninangs" ? []
+    : g === "bearers" ? [...new Set([...BEARER_TYPES, ...groups.bearers.map((m) => m.sub ?? "Bearer")])] : [g]);
+  const setHeading = (key: string, v: string) => up((d) => {
+    const labels = { ...(d.entourageLabels ?? {}) };
+    if (v.trim()) labels[key] = v; else delete labels[key];
+    d.entourageLabels = labels;
+  });
 
   const renderList = (l: List) => {
     const approved = l.members.filter((m) => statusOf(m.invite) === "approved").length;
     return (
-      <div key={l.key} className="db-field">
+      <div key={l.key} className={`db-field ${l.custom !== undefined ? "db-cat" : ""}`}>
+        {l.custom !== undefined && <CategoryHead w={w} index={l.custom} up={up} />}
         <span className="db-label">{l.label} <em>({approved}/{l.members.length} approved)</em></span>
         <div className="db-list">
           {l.members.map((m, j) => (
@@ -105,12 +110,22 @@ export default function EntourageEditor({ w, onChange }: { w: Wedding; onChange:
 
   return (
     <>
-      {cards.map((card) => (
+      <Card title="Your own categories">
+        <p className="db-hint">Rename a category and its people move with it. “Seven Toasts of Gratitude” is shown on two lines, with “of Gratitude” in script.</p>
+        {custom.map(renderList)}
+        <AddCategory w={w} up={up} />
+      </Card>
+      {CARDS.map((card) => (
         <Card key={card.title} title={card.title}>
-          <Grid cols={card.cols ?? 2}>{card.lists.map(renderList)}</Grid>
+          <Grid cols={card.cols ?? 2}>{card.groups.map(builtIn).map(renderList)}</Grid>
+          <Grid cols={card.cols ?? 2}>
+            {headingKeys(card.groups).map((k) => (
+              <Text key={k} label={`Website heading · ${HEADINGS[k as Group] ?? k}`} value={w.entourageLabels?.[k] ?? ""} placeholder={HEADINGS[k as Group] ?? k} onChange={(v) => setHeading(k, v)} />
+            ))}
+          </Grid>
         </Card>
       ))}
-      <p className="db-hint">Need a role that isn’t listed here? Add it under <b>Personal Invites → Roles</b> — it appears after the Flower Girls.</p>
+      <p className="db-hint">A category with nobody Approved in it is not shown on the website. Leave a website heading empty to use the usual one.</p>
     </>
   );
 }

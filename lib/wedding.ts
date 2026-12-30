@@ -176,9 +176,12 @@ export const defaultWedding = {
   // label = heading on the site, ask = the "Will you be …?" text. e.g. { label: "Candle Sponsors", ask: "our candle sponsor" }
   customRoles: [
     { label: "Seven Rhythms of Celebration", ask: "one of our Seven Rhythms of Celebration" },
-    { label: "Seven Feasts of Gratitude", ask: "one of our Seven Feasts of Gratitude" },
+    { label: "Seven Toasts of Gratitude", ask: "one of our Seven Toasts of Gratitude" },
     { label: "Seven Symbolic Gifts of Love", ask: "one of our Seven Symbolic Gifts of Love" },
   ] as CustomRole[],
+  // Your own wording for the built-in Entourage headings (dashboard → Entourage), e.g. { flowerGirls: "Little Angels" }.
+  // Missing or "" = the usual heading. Keys: see HEADINGS in lib/entourage.ts, or a bearer title ("Ring Bearer").
+  entourageLabels: {} as Record<string, string>,
   // the heading over the approved people, and the line under it ("" = none)
   entourageTitle: "Our Circle of Love",
   entourageFamilies: "70 Years of Grace • 50 Years of Forever",
@@ -192,13 +195,13 @@ export const defaultWedding = {
     { name: "Reynaldo Ranchez", nickname: "", role: "Seven Rhythms of Celebration", status: "approved" },
     { name: "Charles Sicat", nickname: "", role: "Seven Rhythms of Celebration", status: "approved" },
     { name: "Ernesto Sicat", nickname: "", role: "Seven Rhythms of Celebration", status: "approved" },
-    { name: "Laiza Ramos", nickname: "", role: "Seven Feasts of Gratitude", status: "approved" },
-    { name: "Sinamar Sicat", nickname: "", role: "Seven Feasts of Gratitude", status: "approved" },
-    { name: "Janet Sicat", nickname: "", role: "Seven Feasts of Gratitude", status: "approved" },
-    { name: "Joyce Sicat", nickname: "", role: "Seven Feasts of Gratitude", status: "approved" },
-    { name: "Jorie Ann Sicat", nickname: "", role: "Seven Feasts of Gratitude", status: "approved" },
-    { name: "Maraiza Alexis Ramos", nickname: "", role: "Seven Feasts of Gratitude", status: "approved" },
-    { name: "Annika Sicat", nickname: "", role: "Seven Feasts of Gratitude", status: "approved" },
+    { name: "Laiza Ramos", nickname: "", role: "Seven Toasts of Gratitude", status: "approved" },
+    { name: "Sinamar Sicat", nickname: "", role: "Seven Toasts of Gratitude", status: "approved" },
+    { name: "Janet Sicat", nickname: "", role: "Seven Toasts of Gratitude", status: "approved" },
+    { name: "Joyce Sicat", nickname: "", role: "Seven Toasts of Gratitude", status: "approved" },
+    { name: "Jorie Ann Sicat", nickname: "", role: "Seven Toasts of Gratitude", status: "approved" },
+    { name: "Maraiza Alexis Ramos", nickname: "", role: "Seven Toasts of Gratitude", status: "approved" },
+    { name: "Annika Sicat", nickname: "", role: "Seven Toasts of Gratitude", status: "approved" },
     { name: "Estrellita Sicat Lopez", nickname: "", role: "Seven Symbolic Gifts of Love", status: "approved" },
     { name: "Elisabeth Sicat", nickname: "", role: "Seven Symbolic Gifts of Love", status: "approved" },
     { name: "Arsenia Caoile", nickname: "", role: "Seven Symbolic Gifts of Love", status: "approved" },

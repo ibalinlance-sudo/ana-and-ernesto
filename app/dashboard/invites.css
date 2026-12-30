@@ -315,3 +315,16 @@ button.db-links-open:focus-visible, .db-links-toggle:focus-visible { outline: 2p
   .db-links-own { display: block; margin: 6px 0 0; }
   .db-links-order li { gap: 8px; padding-left: 8px; cursor: default; }
 }
+
+/* Entourage categories: name, "Will you be …?" text and tools on one line (stacked on phones) */
+.db-cat-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: start; margin-bottom: 8px; }
+.db-cat-head .db-rowtools { margin-top: 28px; }
+.db-cat + .db-cat, .db-cat + .db-field { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--db-line); }
+.db-cat-err { color: var(--db-err); }
+.db-cat-add { display: flex; gap: 8px; align-items: center; }
+.db-cat-add input { flex: 1; min-width: 0; }
+@media (max-width: 640px) {
+  .db-cat-head { grid-template-columns: minmax(0, 1fr); }
+  .db-cat-head .db-rowtools { margin-top: 0; justify-self: end; }
+  .db-cat-add { flex-direction: column; align-items: stretch; }
+}

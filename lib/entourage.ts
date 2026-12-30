@@ -95,6 +95,52 @@ export function roleFor(s: Slot, w: Pick<Wedding, "groom" | "bride">): string {
 
 export const BEARER_TYPES = ["Bible Bearer", "Ring Bearer", "Coin Bearer"];
 
+/** The website's headings for the built-in categories; the dashboard can reword each one (wedding.entourageLabels). */
+export const HEADINGS: Partial<Record<Group | "sponsors", string>> = {
+  parentsGroom: "Parents of the Groom", parentsBride: "Parents of the Bride", sponsors: "Principal Sponsors",
+  candleSponsors: "Candle Sponsors", veilSponsors: "Veil Sponsors", cordSponsors: "Cord Sponsors",
+  bestMan: "Best Men", maidOfHonor: "Maid of Honor", groomSquad: "Groomsmen", brideSquad: "Bridesmaids", flowerGirls: "Flower Girls",
+};
+
+/** A built-in heading as worded in the dashboard, else the usual one. Bearers use their title ("Ring Bearer") as key. */
+export const headingOf = (w: Pick<Wedding, "entourageLabels">, key: string, usual = HEADINGS[key as Group] ?? key) =>
+  w.entourageLabels?.[key]?.trim() || usual;
+
+type Roles = Pick<Wedding, "customRoles" | "invites">;
+const SHADOWED: Group[] = ["parentsGroom", "parentsBride", "candleSponsors", "veilSponsors", "cordSponsors"];
+/** True when a built-in category always takes this wording, so it can't be a category of your own. */
+export const isBuiltInRole = (text: string) => { const s = slotOf(text); return !!s && SHADOWED.includes(s.group); };
+
+/** Why this category wording can't be used ("" = it can). index = the category being edited, -1 for a new one. */
+export function roleProblem(custom: CustomRole[], index: number, r: CustomRole): string {
+  if (!roleCore(r.label)) return "The category needs a name.";
+  const cores = [roleCore(r.label), roleCore(r.ask)].filter(Boolean);
+  if (custom.some((c, i) => i !== index && [roleCore(c.label), roleCore(c.ask)].some((x) => x && cores.includes(x)))) return "Another category already uses that name.";
+  if (isBuiltInRole(r.label) || isBuiltInRole(r.ask)) return "That name belongs to a built-in category. Please use a different one.";
+  return "";
+}
+
+/** The people in one of your own categories. */
+export const roleMembers = (w: Roles, index: number) => w.invites.filter((i) =>
+  slotOf(i.role, w.customRoles)?.group === "custom" && customRoleOf(i.role, w.customRoles) === w.customRoles[index]);
+
+/** Reword one of your own categories. Its people move along, and the "Will you be …?" text follows the new name. */
+export function renameRole(w: Roles, index: number, p: Partial<CustomRole>): Roles {
+  const old = w.customRoles[index];
+  const next = { ...old, ...p };
+  if (p.label !== undefined && p.ask === undefined && old.label.trim()) {
+    const at = old.ask.toLowerCase().indexOf(old.label.trim().toLowerCase());
+    if (at >= 0) next.ask = old.ask.slice(0, at) + p.label + old.ask.slice(at + old.label.trim().length);
+    else if (roleCore(old.ask) === roleCore(old.label)) next.ask = `our ${p.label}`;
+  }
+  const members = new Set(roleMembers(w, index));
+  const byLabel = (role: string) => role.trim().toLowerCase() === old.label.trim().toLowerCase() || roleCore(role) !== roleCore(old.ask);
+  return {
+    customRoles: w.customRoles.map((c, i) => (i === index ? next : c)),
+    invites: w.invites.map((i) => (members.has(i) ? { ...i, role: byLabel(i.role) ? next.label : next.ask || next.label } : i)),
+  };
+}
+
 /** Suggestions for the invite "Role" field: the built-in roles, then your own. */
 export function roleSuggestions(w: Pick<Wedding, "groom" | "bride" | "customRoles">): string[] {
   return GROUPS.flatMap((g) => g.key === "custom" ? (w.customRoles ?? []).map((c) => c.ask.trim()).filter(Boolean)

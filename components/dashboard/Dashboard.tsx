@@ -12,6 +12,7 @@ import { autoHiddenSections } from "@/lib/autoHidden";
 import { normalizePlan } from "@/lib/floorPlan";
 import type { InvitesSource } from "@/lib/content";
 import EntourageEditor from "./EntourageEditor";
+import { AddCategory, CategoryHead, ownCategories } from "./CategoryEditor";
 import InvitesTable from "./InvitesTable";
 import InvitationButton, { liveAddress } from "./InvitationButton";
 import StoryEditor from "./StoryEditor";
@@ -331,7 +332,7 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
                 <Text label="Line under the heading" value={c.entourageFamilies ?? ""} placeholder="e.g. 70 Years of Grace • 50 Years of Forever"
                   onChange={(v) => up((d) => { d.entourageFamilies = v; })} hint="Leave empty to hide the line." />
               </Card>
-              <EntourageEditor w={c} onChange={setInvites} />
+              <EntourageEditor w={c} onChange={setInvites} up={up} />
             </Section>
           )}
 
@@ -346,10 +347,8 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
                   Built in: Ninong, Ninang, Best Man, Maid of Honor, Groom’s &amp; Bride’s Squad, Bearers and Flower Girls.
                   Add your own below. Anyone whose role matches gets their own heading in the Entourage (once Approved).
                 </p>
-                <ObjectList label="Your own roles" items={c.customRoles ?? []} addLabel="Add role"
-                  onChange={(v) => up((d) => { d.customRoles = v; })}
-                  make={() => ({ label: "", ask: "" })} titleOf={(it) => it.label || "New role"} subOf={(it) => it.ask && `“Will you be ${it.ask}?”`}
-                  fields={[{ key: "label", label: "Heading in the Entourage", hint: "e.g. Candle Sponsors" }, { key: "ask", label: "Role (Will you be …?)", hint: "e.g. our candle sponsor" }]} />
+                {ownCategories(c).map(({ index }) => <CategoryHead key={index} w={c} index={index} up={up} />)}
+                <AddCategory w={c} up={up} />
                 <div className="db-role-quick">
                   <span className="db-label">Quick add</span>
                   {["our candle sponsor", "our veil sponsor", "our cord sponsor", "our coin sponsor", "our Bible reader", "our offertory sponsor"]
